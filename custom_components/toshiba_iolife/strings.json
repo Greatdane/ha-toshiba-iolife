@@ -1,0 +1,273 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Toshiba IoLIFE",
+        "description": "Sign in with an IoLIFE account that has your appliances. IoLIFE allows one session per account, so this logs the IoLIFE app out of the same account. Use a second household account if you can. This integration only reads status; it never controls the appliance.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The IoLIFE login for {email} stopped working. Enter the password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Email or password not accepted.",
+      "cannot_connect": "Could not reach the IoLIFE cloud.",
+      "no_appliances": "No supported appliance on this account. Supported: drum washer-dryer (tested), and experimentally top-load washer, air conditioner, refrigerator, microwave oven, rice cooker and type 0x51 sensor.",
+      "unknown": "Unexpected error. Check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "state": {
+        "name": "Status",
+        "state": {
+          "off": "Off",
+          "before_start": "Before start",
+          "washing": "Washing",
+          "rinsing": "Rinsing",
+          "spinning": "Spinning",
+          "finished": "Finished",
+          "standby": "Standby",
+          "accepting_settings": "Accepting settings",
+          "drying": "Drying",
+          "soft_keep": "Soft keep",
+          "mould_protect": "Mould protection",
+          "tub_clean": "Tub clean",
+          "paused": "Paused",
+          "other": "Other"
+        }
+      },
+      "stage": {
+        "name": "Current stage",
+        "state": {
+          "wash": "Wash",
+          "rinse": "Rinse",
+          "spin": "Spin",
+          "dry": "Dry",
+          "soft_keep": "Soft keep",
+          "none": "None"
+        }
+      },
+      "remaining_time": {
+        "name": "Time remaining"
+      },
+      "finish_time": {
+        "name": "Finish time"
+      },
+      "course": {
+        "name": "Course",
+        "state": {
+          "none": "None",
+          "standard": "Standard",
+          "tub_clean": "Tub clean",
+          "fast": "Fast",
+          "careful": "Careful",
+          "sixty_wash": "60 wash",
+          "blanket": "Blanket",
+          "delicate": "Delicate",
+          "tub_clean_dry": "Tub clean (dry)",
+          "memory": "Memory",
+          "sterilization": "Sterilisation",
+          "mute": "Quiet",
+          "soft": "Soft",
+          "delicate_dryer": "Delicate dry",
+          "other": "Other"
+        }
+      },
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "none": "None",
+          "wash_dry": "Wash and dry",
+          "wash": "Wash",
+          "dry": "Dry",
+          "clean_care": "Clean care",
+          "care": "Care"
+        }
+      },
+      "error_code": {
+        "name": "Error code"
+      },
+      "ac_mode": {
+        "name": "Mode",
+        "state": {
+          "off": "Off",
+          "auto": "Auto",
+          "cool": "Cool",
+          "dry": "Dry",
+          "heat": "Heat",
+          "fan": "Fan only",
+          "smart_dry": "Smart dry",
+          "other": "Other"
+        }
+      },
+      "target_temperature": {
+        "name": "Target temperature"
+      },
+      "indoor_temperature": {
+        "name": "Indoor temperature"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "indoor_humidity": {
+        "name": "Indoor humidity"
+      },
+      "fan_speed": {
+        "name": "Fan speed",
+        "state": {
+          "auto": "Auto",
+          "high": "High",
+          "mid": "Medium",
+          "low": "Low",
+          "mute": "Quiet",
+          "other": "Other"
+        }
+      },
+      "cooling_mode": {
+        "name": "Cooling mode",
+        "state": {
+          "normal": "Normal",
+          "quick_freezing": "Quick freezing",
+          "vegetables": "Vegetables",
+          "vegetables_drying": "Vegetable drying",
+          "chilled": "Chilled",
+          "thawing": "Thawing",
+          "rough_heat_removal": "Hot food cooling",
+          "cool_cooking": "Cool cooking",
+          "timer": "Timer",
+          "frozen_rice": "Frozen rice",
+          "other": "Other"
+        }
+      },
+      "room_temperature": {
+        "name": "Room temperature"
+      },
+      "ice_maker": {
+        "name": "Ice maker",
+        "state": {
+          "running": "Running",
+          "water_shortage": "Water shortage",
+          "ice_full": "Ice full",
+          "stop": "Stopped",
+          "other": "Other"
+        }
+      },
+      "oven_state": {
+        "name": "Status",
+        "state": {
+          "off": "Off",
+          "idle": "Idle",
+          "cooking": "Cooking",
+          "paused": "Paused",
+          "process_finished": "Step finished",
+          "finished": "Finished",
+          "error": "Error",
+          "other": "Other"
+        }
+      },
+      "rice_cooker_state": {
+        "name": "Status",
+        "state": {
+          "off": "Off",
+          "stop": "Stopped",
+          "error": "Error",
+          "reserved": "Timer set",
+          "soak": "Soaking",
+          "rice_cooking": "Cooking rice",
+          "steam": "Steaming",
+          "keep_warm": "Keeping warm",
+          "heat_cleaning": "Heat cleaning",
+          "cooking": "Cooking",
+          "auto_cooking": "Auto cooking",
+          "reserved_app": "Timer set (app)",
+          "other": "Other"
+        }
+      },
+      "battery_status": {
+        "name": "Battery",
+        "state": {
+          "normal": "Normal",
+          "low": "Low",
+          "replace": "Replace",
+          "high": "High",
+          "high_exception": "High (fault)",
+          "low_exception": "Low (fault)",
+          "other": "Other"
+        }
+      },
+      "temperature_raw": {
+        "name": "Temperature (raw)"
+      },
+      "light_raw": {
+        "name": "Light (raw)"
+      }
+    },
+    "binary_sensor": {
+      "running": {
+        "name": "Running"
+      },
+      "door": {
+        "name": "Door"
+      },
+      "remaining_recalculating": {
+        "name": "Recalculating time remaining"
+      },
+      "drain_filter": {
+        "name": "Drain filter needs cleaning"
+      },
+      "dryer_filter": {
+        "name": "Dryer filter needs cleaning"
+      },
+      "power": {
+        "name": "Power"
+      },
+      "filter": {
+        "name": "Filter needs cleaning"
+      },
+      "fridge_door": {
+        "name": "Fridge door"
+      },
+      "freezer_door": {
+        "name": "Freezer door"
+      },
+      "ice_door": {
+        "name": "Ice compartment door"
+      },
+      "vegetable_door": {
+        "name": "Vegetable drawer"
+      },
+      "water_supply": {
+        "name": "Water tank needs refilling"
+      },
+      "keep_warm_exceeded": {
+        "name": "Kept warm too long"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Toshiba IoLIFE options",
+        "data": {
+          "capture": "Record status changes to toshiba_iolife_capture.csv"
+        },
+        "data_description": {
+          "capture": "Saves the raw status each time it changes (times and status bytes only, no account details). Helps confirm untested appliance types. The file is included in Home Assistant backups."
+        }
+      }
+    }
+  }
+}
