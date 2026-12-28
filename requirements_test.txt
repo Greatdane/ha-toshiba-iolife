@@ -1,1 +1,5 @@
 pytest-homeassistant-custom-component==0.13.375
+# Match the Bluetooth libraries to the Home Assistant version the test harness installs.
+habluetooth==7.1.2
+bleak==3.0.2
+bleak-retry-connector==4.7.1
