@@ -11,11 +11,20 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import Appliance, IoLifeAuthError, IoLifeClient, IoLifeError, IoLifeOffline, IoLifeSessionExpired
+from .api import (
+    Appliance,
+    IoLifeAuthError,
+    IoLifeClient,
+    IoLifeControlDisabled,
+    IoLifeError,
+    IoLifeOffline,
+    IoLifeSessionExpired,
+    is_heating_command,
+)
 from .const import (
     AUTH_FAILURES_BEFORE_REAUTH,
     CAPTURE_FILE,
@@ -26,8 +35,11 @@ from .const import (
     SCAN_INTERVAL,
     SESSION_BACKOFF,
     SESSION_STOLEN_WINDOW,
+    control_allowed,
+    heating_allowed,
 )
 from .decoders import ApplianceType, lookup
+from .decoders.common import Command
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,7 +59,11 @@ type IoLifeConfigEntry = ConfigEntry[IoLifeCoordinator]
 
 
 class IoLifeCoordinator(DataUpdateCoordinator[dict[str, ApplianceState]]):
-    """Polls every supported appliance on the account once a minute (status queries only)."""
+    """Polls every supported appliance on the account once a minute.
+
+    Polling sends status queries only. Control commands go through async_send_command, which
+    works only when the client was created with control enabled.
+    """
 
     config_entry: IoLifeConfigEntry
 
@@ -61,6 +77,8 @@ class IoLifeCoordinator(DataUpdateCoordinator[dict[str, ApplianceState]]):
                 self.types[a.id] = kind
         self.appliances = {a.id: a for a in appliances if a.id in self.types}
         self._states: dict[str, ApplianceState] = {aid: ApplianceState() for aid in self.appliances}
+        # Values of local "program" number entities (oven cooking program), per appliance.
+        self.programs: dict[str, dict[str, int]] = {aid: {} for aid in self.appliances}
         self._capture = Path(hass.config.path(CAPTURE_FILE))
         self._last_login: datetime | None = None
         self._auth_failures = 0
@@ -73,6 +91,61 @@ class IoLifeCoordinator(DataUpdateCoordinator[dict[str, ApplianceState]]):
                     "%s (%s, type %s) is supported only experimentally: its decoder comes from the "
                     "app's tables and has not been tested on real hardware. Values may be wrong. "
                     "Please report issues and share %s", a.name, kind.label, kind.key, CAPTURE_FILE)
+
+    @property
+    def control_enabled(self) -> bool:
+        return self.client.allow_control
+
+    @property
+    def heating_enabled(self) -> bool:
+        return self.client.allow_heating
+
+    def _control_now(self) -> tuple[bool, bool]:
+        """(control, heating) allowed right now: by the client and by the current options.
+
+        The options are checked too, so a command is refused from the moment control is turned
+        off, even before the integration has reloaded with a read-only client.
+        """
+        options = self.config_entry.options
+        return (self.control_enabled and control_allowed(options),
+                self.heating_enabled and heating_allowed(options))
+
+    async def async_send_command(self, appliance_id: str, command: Command) -> None:
+        """Send one control command, log it, then refresh the status of all appliances."""
+        control, heating_ok = self._control_now()
+        heating = command.heating or is_heating_command(command.device_type, command.body)
+        if not control or (heating and not heating_ok):
+            # Refused before anything is logged as sent; the client would refuse it too.
+            raise HomeAssistantError("Toshiba IoLIFE: command refused: "
+                                     + ("heating commands are not enabled" if control
+                                        else "control is not enabled (read-only mode)"))
+        appliance = self.appliances.get(appliance_id)
+        if appliance is None or self.types[appliance_id].device_type != command.device_type:
+            raise HomeAssistantError("Toshiba IoLIFE: command refused: it does not match the appliance")
+        state = self._states[appliance_id]
+        if state.status is None or state.failures:
+            # Many commands repeat the last status back to the appliance; never do that with an
+            # old one, and never send to an appliance that did not answer the last status query.
+            raise HomeAssistantError(f"Toshiba IoLIFE: command refused: the status of {appliance.name} "
+                                     "is not current. Try again after the next update")
+        _LOGGER.warning("Control command to %s (%s): %s%s", appliance.name, self.types[appliance_id].label,
+                        command.description, " [heating]" if heating else "")
+        try:
+            try:
+                await self.client.send_control(appliance_id, command.device_type, command.body,
+                                               heating=command.heating)
+            except IoLifeSessionExpired:
+                # Not delivered: log in again and send it once more.
+                await self._login()
+                await self.client.send_control(appliance_id, command.device_type, command.body,
+                                               heating=command.heating)
+        except IoLifeControlDisabled as err:
+            raise HomeAssistantError(f"Toshiba IoLIFE: command refused: {err}") from err
+        except IoLifeOffline as err:
+            raise HomeAssistantError(f"Toshiba IoLIFE: {appliance.name} is offline") from err
+        except IoLifeError as err:
+            raise HomeAssistantError(f"Toshiba IoLIFE: command failed: {err}") from err
+        await self.async_refresh()
 
     def mark_logged_in(self) -> None:
         """Record a login done outside the coordinator (during setup)."""

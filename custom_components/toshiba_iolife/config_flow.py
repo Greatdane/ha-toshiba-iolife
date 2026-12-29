@@ -13,9 +13,20 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
 from .api import IoLifeAuthError, IoLifeClient, IoLifeError
-from .const import CONF_CAPTURE, DOMAIN
+from .const import (
+    CONF_ALLOW_HEATING,
+    CONF_CAPTURE,
+    CONF_CONTROL_MODE,
+    CONTROL_MODES,
+    DOMAIN,
+    MODE_ALLOW_CONTROL,
+    MODE_READ_ONLY,
+    control_allowed,
+    heating_allowed,
+)
 from .decoders import lookup
 
 _LOGGER = logging.getLogger(__name__)
@@ -83,10 +94,57 @@ class IoLifeConfigFlow(ConfigFlow, domain=DOMAIN):
                                     errors=errors)
 
 
+CONF_CONFIRM = "confirm"
+_CONFIRM_SCHEMA = vol.Schema({vol.Required(CONF_CONFIRM, default=False): bool})
+
+
 class IoLifeOptionsFlow(OptionsFlow):
+    """Options: capture file, control mode (default read-only) and heating commands.
+
+    Turning control on, and turning heating on, each need a separate confirmation step with an
+    "I understand" checkbox. Without it the setting stays off.
+    """
+
+    def __init__(self) -> None:
+        self._pending: dict[str, Any] = {}
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        options = self.config_entry.options
+        was_control, was_heating = control_allowed(options), heating_allowed(options)
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        current = self.config_entry.options.get(CONF_CAPTURE, True)
-        return self.async_show_form(
-            step_id="init", data_schema=vol.Schema({vol.Required(CONF_CAPTURE, default=current): bool}))
+            control = user_input.get(CONF_CONTROL_MODE) == MODE_ALLOW_CONTROL
+            # Heating can only be chosen once control is on (the field is hidden otherwise).
+            heating = control and was_control and user_input.get(CONF_ALLOW_HEATING) is True
+            self._pending = {CONF_CAPTURE: user_input[CONF_CAPTURE],
+                             CONF_CONTROL_MODE: MODE_ALLOW_CONTROL if control else MODE_READ_ONLY,
+                             CONF_ALLOW_HEATING: heating}
+            if control and not was_control:
+                self._pending[CONF_ALLOW_HEATING] = False
+                return await self.async_step_confirm_control()
+            if heating and not was_heating:
+                return await self.async_step_confirm_heating()
+            return self.async_create_entry(data=self._pending)
+        fields: dict[Any, Any] = {
+            vol.Required(CONF_CAPTURE, default=options.get(CONF_CAPTURE, True)): bool,
+            vol.Required(CONF_CONTROL_MODE, default=MODE_ALLOW_CONTROL if was_control else MODE_READ_ONLY):
+                SelectSelector(SelectSelectorConfig(options=CONTROL_MODES, translation_key=CONF_CONTROL_MODE,
+                                                    mode=SelectSelectorMode.LIST)),
+        }
+        if was_control:
+            fields[vol.Required(CONF_ALLOW_HEATING, default=was_heating)] = bool
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))
+
+    async def async_step_confirm_control(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is None:
+            return self.async_show_form(step_id="confirm_control", data_schema=_CONFIRM_SCHEMA)
+        if user_input.get(CONF_CONFIRM) is not True:
+            self._pending[CONF_CONTROL_MODE] = MODE_READ_ONLY
+            self._pending[CONF_ALLOW_HEATING] = False
+        return self.async_create_entry(data=self._pending)
+
+    async def async_step_confirm_heating(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is None:
+            return self.async_show_form(step_id="confirm_heating", data_schema=_CONFIRM_SCHEMA)
+        if user_input.get(CONF_CONFIRM) is not True:
+            self._pending[CONF_ALLOW_HEATING] = False
+        return self.async_create_entry(data=self._pending)

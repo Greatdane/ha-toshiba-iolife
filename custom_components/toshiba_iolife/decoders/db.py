@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .common import Command, bit, hour_minute, placeholder
+
 MODE = {0: "none", 1: "wash_dry", 2: "wash", 3: "dry", 4: "clean_care", 5: "care"}
 PROGRAM = {0: "none", 1: "standard", 2: "tub_clean", 3: "fast", 4: "careful", 5: "sixty_wash",
            6: "blanket", 7: "delicate", 8: "tub_clean_dry", 9: "memory", 10: "sterilization",
@@ -65,8 +67,10 @@ MODE_OPTIONS = list(MODE.values())
 PROGRAM_OPTIONS = [*PROGRAM.values(), "other"]
 
 
-def wash_minutes(code: int) -> int:
-    """Wash time setting: 0x81-0x8C mean 1-12 hours, other values are minutes."""
+def wash_minutes(code: int) -> int | None:
+    """Wash time setting: 0x81-0x8C mean 1-12 hours, other values are minutes; 0xFF is not set."""
+    if code == 0xFF:
+        return None
     return (code - 0x80) * 60 if 0x81 <= code <= 0x8C else code
 
 
@@ -79,21 +83,21 @@ class WasherStatus:
     mode: str
     program: str
     remaining_s: int | None
-    finish_hour: int
-    finish_minute: int
+    finish_hour: int | None
+    finish_minute: int | None
     door_open: bool
     remaining_recalculating: bool
     drain_filter_clean: bool
     dryer_filter_clean: bool
     water_in_tub: bool
     over_capacity: bool
-    error: int
+    error: int | None
     machine_status: int
     # Fields below are from the app's tables and not confirmed on hardware.
     program_raw: int = 0
     command: str = "none"
     clock: str | None = None
-    wash_time_min: int = 0
+    wash_time_min: int | None = 0
     rinse_raw: int = 0
     spin_time_raw: int = 0
     dry_raw: int = 0
@@ -140,9 +144,9 @@ class WasherStatus:
     detergent_amount: int = 0
     softener_amount: int = 0
     stages_at_start: list[str] = field(default_factory=list)
-    reservation_earliest_hour: int = 0
+    reservation_earliest_hour: int | None = 0
     reservation_earliest_min_code: int = 0
-    reservation_latest_hour: int = 0
+    reservation_latest_hour: int | None = 0
     reservation_latest_min_code: int = 0
     body: bytes = field(repr=False, default=b"")
 
@@ -167,11 +171,16 @@ def _remaining(raw: bytes) -> int | None:
     return None if value > MAX_REMAINING_S else value
 
 
+def _hour(value: int) -> int | None:
+    return value if value <= 23 else None
+
+
 def decode(body: bytes) -> WasherStatus:
     if len(body) < 47 or body[0] != 0x00:
         raise ValueError("not a 0xDB status body")
     b = body
-    pending = [name for bit, name in STAGES.items() if b[18] & bit]
+    pending = [name for mask, name in STAGES.items() if b[18] & mask]
+    finish_hour, finish_minute = hour_minute(b[5], b[4])
     state = STATE.get(b[19], "other")
     return WasherStatus(
         state=state,
@@ -181,15 +190,15 @@ def decode(body: bytes) -> WasherStatus:
         mode=MODE.get(b[2], "none"),
         program=PROGRAM.get(b[3], "other"),
         remaining_s=_remaining(b[23:27]),
-        finish_hour=b[5],
-        finish_minute=b[4],
+        finish_hour=finish_hour,
+        finish_minute=finish_minute,
         door_open=bool(b[27] & 0x01),
         remaining_recalculating=bool(b[27] & 0x02),
         drain_filter_clean=bool(b[27] & 0x04),
         dryer_filter_clean=bool(b[28] & 0x02),
         water_in_tub=bool(b[27] & 0x20),
         over_capacity=bool(b[27] & 0x40),
-        error=b[20] | (b[21] << 8),
+        error=None if placeholder(b[20:22]) else b[20] | (b[21] << 8),
         machine_status=b[22],
         program_raw=b[3],
         command=COMMAND.get(b[1], "none"),
@@ -240,10 +249,116 @@ def decode(body: bytes) -> WasherStatus:
         softener_name=b[41],
         detergent_amount=b[42],
         softener_amount=b[43],
-        stages_at_start=[name for bit, name in STAGES.items() if b[44] & bit],
-        reservation_earliest_hour=(b[45] >> 3) & 0x1F,
+        stages_at_start=[name for mask, name in STAGES.items() if b[44] & mask],
+        reservation_earliest_hour=_hour((b[45] >> 3) & 0x1F),
         reservation_earliest_min_code=b[45] & 0x07,
-        reservation_latest_hour=(b[46] >> 3) & 0x1F,
+        reservation_latest_hour=_hour((b[46] >> 3) & 0x1F),
         reservation_latest_min_code=b[46] & 0x07,
         body=bytes(body),
     )
+
+
+# --- Control (opt-in, untested) ---------------------------------------------------------------
+# Built from the app's washer decoders (newest 0xDB and 0xDA tables): the app merges the current
+# status with the requested change into a 47-byte body: byte 0 = 0x00, byte 1 = command, bytes
+# 2-17 = settings, bytes 38-43 = auto-dosing settings, everything else 0xFF.
+
+CONTROL_LEN = 47
+COMMAND_CODES = {name: code for code, name in COMMAND.items()}
+MODE_CODES = {name: code for code, name in MODE.items() if code}
+# The only mode known not to heat. Starting a cycle in any other mode is a heating command: wash
+# and dry and dry do dry, and the care modes can run courses that dry (tub clean with drying).
+WASH_ONLY_MODE = MODE_CODES["wash"]
+# Commands that start a cycle now, schedule it or confirm a scheduled one.
+START_COMMANDS = (COMMAND_CODES["reservation_fix"], COMMAND_CODES["reservation_start"],
+                  COMMAND_CODES["reservation_set"])
+
+# Setting flags the app writes back: name -> (byte, mask).
+SETTING_FLAGS: dict[str, tuple[int, int]] = {
+    "ufb": (13, 0x80), "child_lock": (15, 0x01), "tub_auto_clean": (15, 0x02), "buzzer": (15, 0x04),
+    "rinse_mode": (15, 0x08), "low_noise": (15, 0x10), "energy_saving": (15, 0x20),
+    "hot_water_fifteen": (15, 0x40), "fungus_protect": (16, 0x20), "drain_bubble_protect": (16, 0x40),
+    "detergent_auto": (38, 0x80), "softener_auto": (39, 0x80),
+}
+DB_SETTING_FLAGS = {**SETTING_FLAGS, "moisturized_fine_finish": (17, 0x40)}
+DA_SETTING_FLAGS = {**SETTING_FLAGS, "rinse_once": (15, 0x80)}
+# Changing auto dosing uses its own command code; every other setting goes with "none".
+_DISPENSER = ("detergent_auto", "softener_auto")
+DEFAULT_DRY_CODES = {name: code for code, name in DEFAULT_DRY.items()}
+
+
+def _control_base(status: WasherStatus, top_load: bool) -> bytearray:
+    s = status.body
+    b = bytearray([0xFF] * CONTROL_LEN)
+    b[0], b[1] = 0x00, 0x00
+    b[2:15] = s[2:15]
+    # The app rebuilds bytes 15-17 from the setting bits only (0xDA also has the single-rinse bit
+    # in byte 15; 0xDB has the moisturised-finish bit in byte 17).
+    b[15] = s[15] & (0xFF if top_load else 0x7F)
+    b[16] = s[16] & 0x7F
+    b[17] = s[17] & (0x03 if top_load else 0x43)
+    b[38] = s[38] & 0xF0
+    b[39] = s[39] & 0xF0
+    b[40:44] = s[40:44]
+    return b
+
+
+def _cmd(device_type: int, body: bytearray, description: str) -> Command:
+    may_dry = body[1] in START_COMMANDS and body[2] != WASH_ONLY_MODE
+    return Command(device_type, bytes(body), description, heating=may_dry)
+
+
+def command(status: WasherStatus, name: str, device_type: int = 0xDB) -> Command:
+    """A cycle command (temporary_stop, reservation_start, reservation_cancel, finish, ...)."""
+    b = _control_base(status, device_type == 0xDA)
+    b[1] = COMMAND_CODES[name]
+    return _cmd(device_type, b, f"command {name}")
+
+
+def set_timer(status: WasherStatus, hour: int, minute: int, device_type: int = 0xDB) -> Command:
+    """Set the end time of a timed (reserved) cycle: command reservation_set, bytes 4-5."""
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        raise ValueError("invalid time")
+    b = _control_base(status, device_type == 0xDA)
+    b[1], b[4], b[5] = COMMAND_CODES["reservation_set"], minute, hour
+    return _cmd(device_type, b, f"set timer end {hour:02d}:{minute:02d}")
+
+
+def set_flag(status: WasherStatus, name: str, on: bool, device_type: int = 0xDB) -> Command:
+    flags = DA_SETTING_FLAGS if device_type == 0xDA else DB_SETTING_FLAGS
+    i, mask = flags[name]
+    b = _control_base(status, device_type == 0xDA)
+    b[i] = bit(b[i], mask, on)
+    if name in _DISPENSER:
+        b[1] = COMMAND_CODES["auto_dispenser_setting_change"]
+    return _cmd(device_type, b, f"set {name} {'on' if on else 'off'}")
+
+
+def set_mode(status: WasherStatus, mode: str, device_type: int = 0xDB) -> Command:
+    b = _control_base(status, device_type == 0xDA)
+    b[2] = MODE_CODES[mode]
+    return _cmd(device_type, b, f"set mode {mode}")
+
+
+def set_course(status: WasherStatus, course: str, device_type: int = 0xDB) -> Command:
+    table = DA_PROGRAM if device_type == 0xDA else PROGRAM
+    code = next(c for c, n in table.items() if n == course and c)
+    b = _control_base(status, device_type == 0xDA)
+    b[3] = code
+    return _cmd(device_type, b, f"set course {course}")
+
+
+def set_default_dry(status: WasherStatus, value: str, device_type: int = 0xDB) -> Command:
+    b = _control_base(status, device_type == 0xDA)
+    b[17] = (b[17] & ~0x03 & 0xFF) | DEFAULT_DRY_CODES[value]
+    return _cmd(device_type, b, f"set default drying {value}")
+
+
+def set_adjust(status: WasherStatus, name: str, value: int, device_type: int = 0xDB) -> Command:
+    """dry_finish_adjust (byte 16 bits 0-2, 0-7) or spin_rotate_adjust (bits 3-4, 0-3)."""
+    shift, mask = {"dry_finish_adjust": (0, 0x07), "spin_rotate_adjust": (3, 0x03)}[name]
+    if not 0 <= value <= mask:
+        raise ValueError("out of range")
+    b = _control_base(status, device_type == 0xDA)
+    b[16] = (b[16] & ~(mask << shift) & 0xFF) | (value << shift)
+    return _cmd(device_type, b, f"set {name} {value}")

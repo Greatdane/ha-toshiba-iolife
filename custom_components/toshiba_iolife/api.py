@@ -1,9 +1,11 @@
-"""Read-only client for the Toshiba IoLIFE cloud relay.
+"""Client for the Toshiba IoLIFE cloud relay (read-only by default).
 
 Protocol: https://github.com/Greatdane/toshiba-iolife-protocol (docs/cloud-api.md).
 This module has no Home Assistant imports so it can be reused elsewhere.
 
-READ-ONLY: the only frame this client can build is a status query (message type 0x0003).
+READ-ONLY BY DEFAULT: status queries are message type 0x0003. Control frames (message type
+0x0002) are built only by IoLifeClient.send_control, which raises unless the client was created
+with allow_control=True; commands that start or schedule heating also need allow_heating=True.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ HOST = "https://app.iolife.toshiba-lifestyle.com"
 APP_KEY = "09c4d09f0da1513bb62dc7b6b0af9c11"
 APP_ID, APP_SRC, FUN_ID, APP_VERSION = "1203", "203", "0008", "3.4.0"
 QUERY = 0x0003
+CONTROL = 0x0002
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 
 ERR_OFFLINE = "1307"
@@ -50,6 +53,10 @@ class IoLifeSessionExpired(IoLifeError):
 
 class IoLifeOffline(IoLifeError):
     """The appliance is off or not connected (errorCode 1307)."""
+
+
+class IoLifeControlDisabled(IoLifeError):
+    """A control command was refused locally: control (or heating) is not enabled."""
 
 
 def _sha256(s: str) -> str:
@@ -88,20 +95,45 @@ def crc16_ccitt(data: bytes) -> int:
     return crc
 
 
-def query_frame(device_type: int, body: bytes = b"\x00") -> bytes:
-    """Build a `55 AA CC 33` status query. Only message type 0x0003 exists here.
-
-    This is the only frame builder in the integration; the message type is fixed.
-    """
+def _frame(device_type: int, body: bytes, msg_type: int) -> bytes:
     n = len(body) + 0x10 + 2
     msg = bytearray(n)
     msg[0:4] = b"\x55\xAA\xCC\x33"
     msg[4:6] = (n - 4).to_bytes(2, "little")
     msg[6], msg[7] = 0x01, device_type
-    msg[14:16] = QUERY.to_bytes(2, "little")
+    msg[14:16] = msg_type.to_bytes(2, "little")
     msg[16:16 + len(body)] = body
     msg[n - 2:n] = crc16_ccitt(bytes(msg[: n - 2])).to_bytes(2, "little")
     return bytes(msg)
+
+
+def query_frame(device_type: int, body: bytes = b"\x00") -> bytes:
+    """Build a `55 AA CC 33` status query (message type 0x0003)."""
+    return _frame(device_type, body, QUERY)
+
+
+def is_heating_command(device_type: int, body: bytes) -> bool:
+    """Independent check of a control body: does it start or schedule heating?
+
+    Used on top of the caller's own flag, so a mislabelled command is still refused when heating
+    is not allowed. Conservative: anything not known to be a pure setting counts as heating.
+    """
+    if device_type == 0xBF:
+        # Oven: a body that carries a cooking program (any of bytes 1-13 not "no change").
+        return len(body) < 14 or any(b != 0xFF for b in body[1:14])
+    if device_type == 0xEA:
+        # Rice cooker: only the water hardness setting (set mode 0x11) is not heating.
+        return len(body) < 2 or body[1] != 0x11
+    if device_type in (0xDB, 0xDA):
+        # Washer-dryer: byte 1 is the command, byte 2 the mode. Anything but the commands known not
+        # to start a cycle counts as a start, and only plain wash (mode 2) is known not to dry.
+        return len(body) < 3 or (body[1] not in _WASHER_NOT_A_START and body[2] != 0x02)
+    return False
+
+
+# Washer commands that do not start or schedule a cycle: none, pause, cancel timer, finish,
+# auto-dosing setting, and 0xFF ("no change").
+_WASHER_NOT_A_START = (0x00, 0x01, 0x03, 0x06, 0x07, 0xFF)
 
 
 _counter = itertools.count(1)
@@ -127,13 +159,14 @@ def from_csv(s: bytes) -> bytes:
 
 
 REPLY = 0x8003
+CONTROL_REPLY = 0x8002
 
 
-def body_from_reply(raw: bytes, device_type: int | None = None) -> bytes | None:
+def body_from_reply(raw: bytes, device_type: int | None = None, expected: int = REPLY) -> bytes | None:
     """Extract the UART body (frame without 16-byte header and CRC) from a reply datagram.
 
-    Returns None unless the frame is a well-formed status reply (type 0x8003, valid CRC,
-    matching device type).
+    Returns None unless the frame is a well-formed reply of the expected type (status 0x8003 by
+    default), with a valid CRC and matching device type.
     """
     frame_len = int.from_bytes(raw[4:6], "little") - 56
     if frame_len <= 18 or len(raw) < 40 + frame_len:
@@ -143,7 +176,7 @@ def body_from_reply(raw: bytes, device_type: int | None = None) -> bytes | None:
         return None
     if crc16_ccitt(frame[:-2]).to_bytes(2, "little") != frame[-2:]:
         return None
-    if int.from_bytes(frame[14:16], "little") != REPLY:
+    if int.from_bytes(frame[14:16], "little") != expected:
         return None
     if device_type is not None and frame[7] != device_type:
         return None
@@ -166,15 +199,30 @@ class Appliance:
 
 
 class IoLifeClient:
-    """Minimal async client: login, list appliances, status query."""
+    """Minimal async client: login, list appliances, status query, and opt-in control.
 
-    def __init__(self, http: aiohttp.ClientSession, email: str, password: str) -> None:
+    Control is fixed when the client is created: with the defaults it can only send status
+    queries, and send_control always raises.
+    """
+
+    def __init__(self, http: aiohttp.ClientSession, email: str, password: str, *,
+                 allow_control: bool = False, allow_heating: bool = False) -> None:
         self._http = http
         self._email = email
         self._password = password
         self._session_id: str | None = None
         self._key: str | None = None
         self._iv: str | None = None
+        self._allow_control = bool(allow_control)
+        self._allow_heating = bool(allow_control and allow_heating)
+
+    @property
+    def allow_control(self) -> bool:
+        return self._allow_control
+
+    @property
+    def allow_heating(self) -> bool:
+        return self._allow_heating
 
     @property
     def logged_in(self) -> bool:
@@ -275,23 +323,46 @@ class IoLifeClient:
         `query_body` is the type's status query body; it is always sent as message type 0x0003.
         """
         self._require_login()
-        frame = query_frame(device_type, query_body)
-        try:
-            order = aes_encrypt(to_csv(datagram(frame, appliance_id)), self._key, self._iv)
-        except (ValueError, OverflowError, TypeError) as err:
-            raise IoLifeError(f"could not build query: {err}") from err
-        res = await self._post("appliance/transparent/send", self._base() | {
-            "applianceId": appliance_id, "funId": FUN_ID, "order": order})
-        result = res.get("result")
-        reply = result.get("reply") if isinstance(result, dict) else None
-        if not reply or not isinstance(reply, str):
-            raise IoLifeError("empty reply")
-        try:
-            raw = from_csv(aes_decrypt(reply, self._key, self._iv))
-        except (ValueError, TypeError, UnicodeDecodeError) as err:
-            raise IoLifeError(f"could not decrypt reply: {type(err).__name__}") from err
+        raw = await self._send(appliance_id, query_frame(device_type, query_body))
         body = body_from_reply(raw, device_type)
         if body is None:
             # Include the frame so owners of untested types can report it.
             raise IoLifeError(f"unexpected reply frame {raw[40:].hex()[:400]}")
         return body
+
+    async def send_control(self, appliance_id: str, device_type: int, body: bytes, *,
+                           heating: bool = False) -> bytes | None:
+        """Send one control frame (message type 0x0002). Returns the acknowledgement body if any.
+
+        Raises IoLifeControlDisabled unless the client was created with allow_control=True, and
+        for heating commands (flagged by the caller or by is_heating_command) unless it was also
+        created with allow_heating=True.
+        """
+        if not self._allow_control:
+            raise IoLifeControlDisabled("control is not enabled (read-only mode)")
+        if (heating or is_heating_command(device_type, body)) and not self._allow_heating:
+            raise IoLifeControlDisabled("heating commands are not enabled")
+        self._require_login()
+        # The cloud accepted the frame once _post returns; the acknowledgement itself is optional.
+        raw = await self._send(appliance_id, _frame(device_type, body, CONTROL), need_reply=False)
+        return body_from_reply(raw, device_type, CONTROL_REPLY) if raw else None
+
+    async def _send(self, appliance_id: str, frame: bytes, *, need_reply: bool = True) -> bytes:
+        try:
+            order = aes_encrypt(to_csv(datagram(frame, appliance_id)), self._key, self._iv)
+        except (ValueError, OverflowError, TypeError) as err:
+            raise IoLifeError(f"could not build frame: {err}") from err
+        res = await self._post("appliance/transparent/send", self._base() | {
+            "applianceId": appliance_id, "funId": FUN_ID, "order": order})
+        result = res.get("result")
+        reply = result.get("reply") if isinstance(result, dict) else None
+        if not reply or not isinstance(reply, str):
+            if not need_reply:
+                return b""
+            raise IoLifeError("empty reply")
+        try:
+            return from_csv(aes_decrypt(reply, self._key, self._iv))
+        except (ValueError, TypeError, UnicodeDecodeError) as err:
+            if not need_reply:
+                return b""
+            raise IoLifeError(f"could not decrypt reply: {type(err).__name__}") from err

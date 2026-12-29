@@ -257,12 +257,24 @@ def test_decoder_edge_cases() -> None:
 
 
 def test_only_status_queries_exist() -> None:
-    """Read-only guard: no source file mentions a control message type or builds another frame."""
+    """Read-only guard: frames are built only in api.py, and the only control frame is built in
+    IoLifeClient.send_control after its allow_control check."""
+    import ast
+
     for path in PKG.rglob("*.py"):
         src = path.read_text(encoding="utf-8")
-        assert "0x0002" not in src and "0xB0" not in src, path
         if path.name != "api.py":
-            assert "\\x55\\xAA\\xCC\\x33" not in src and "query_frame(" not in src, path
+            assert "\\x55\\xAA\\xCC\\x33" not in src and "_frame(" not in src, path
+            assert "CONTROL_REPLY" not in src and "api.CONTROL" not in src, path
+    tree = ast.parse((PKG / "api.py").read_text(encoding="utf-8"))
+    control_builders = [
+        fn for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef | ast.AsyncFunctionDef)
+        for call in ast.walk(fn) if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "_frame"
+        and any(isinstance(a, ast.Name) and a.id == "CONTROL" for a in call.args)]
+    assert [fn.name for fn in control_builders] == ["send_control"]
+    first = control_builders[0].body[1]  # after the docstring
+    assert isinstance(first, ast.If) and "_allow_control" in ast.unparse(first.test)
+    assert isinstance(first.body[0], ast.Raise)
     frame = api.query_frame(0xAC, ac.query_body())
     assert int.from_bytes(frame[14:16], "little") == 0x0003
 
@@ -279,6 +291,16 @@ def test_translations_cover_all_entities() -> None:
                 assert option in sensors[d.key]["state"], (d.key, option)
         for d in BINARY_SENSORS[key]:
             assert d.key in binaries, d.key
+    from custom_components.toshiba_iolife.control import CONTROLS
+
+    for key, platforms in CONTROLS.items():
+        for platform, descs in platforms.items():
+            table = strings["entity"][str(platform)]
+            for d in descs:
+                k = d if isinstance(d, str) else d.key
+                assert k in table and table[k]["name"], (platform, k)
+                for option in getattr(d, "options", None) or []:
+                    assert option in table[k]["state"], (k, option)
 
 
 def test_every_query_frame_is_a_status_query() -> None:

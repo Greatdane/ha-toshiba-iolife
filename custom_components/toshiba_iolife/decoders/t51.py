@@ -12,6 +12,8 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass, field
 
+from .common import Command, u16le
+
 BATTERY = {0x01: "normal", 0x02: "low", 0x04: "replace", 0x08: "high", 0x10: "high_exception",
            0x20: "low_exception"}
 BATTERY_OPTIONS = [*BATTERY.values(), "other"]
@@ -25,8 +27,8 @@ def query_body() -> bytes:
 class SensorStatus:
     battery: str
     battery_raw: int
-    temperature_raw: int
-    light_raw: int
+    temperature_raw: int | None
+    light_raw: int | None
     # Device clock (local wall time, no time zone), None when the bytes are not a valid date.
     clock: dt.datetime | None = None
     body: bytes = field(repr=False, default=b"")
@@ -49,8 +51,23 @@ def decode(body: bytes) -> SensorStatus:
     return SensorStatus(
         battery=BATTERY.get(body[11], "other"),
         battery_raw=body[11],
-        temperature_raw=body[7] | (body[8] << 8),
-        light_raw=body[9] | (body[10] << 8),
+        temperature_raw=u16le(body, 7),
+        light_raw=u16le(body, 9),
         clock=_clock(body),
         body=bytes(body),
     )
+
+
+# --- Control (opt-in, untested) ---------------------------------------------------------------
+# From the app's type 0x51 decoder: body id 0x00 sets the device clock (minute, hour, day, month,
+# year little-endian, rest 0xFF); body id 0x01 with 17 zero bytes is the "photo" command.
+
+
+def set_clock(when: dt.datetime) -> Command:
+    b = bytearray([0xFF] * 12)
+    b[0:7] = bytes([0x00, when.minute, when.hour, when.day, when.month]) + when.year.to_bytes(2, "little")
+    return Command(0x51, bytes(b), f"set clock {when:%Y-%m-%d %H:%M}")
+
+
+def take_photo() -> Command:
+    return Command(0x51, bytes([0x01]) + bytes(17), "take photo")

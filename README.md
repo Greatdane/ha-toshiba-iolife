@@ -1,4 +1,4 @@
-# Toshiba IoLIFE for Home Assistant (read-only)
+# Toshiba IoLIFE for Home Assistant (read-only by default)
 
 Unofficial custom integration that reads Toshiba Lifestyle **IoLIFE** appliances (Japan)
 through the IoLIFE cloud. Use it when the built-in Midea / Toshiba Lifestyle integration fails
@@ -8,13 +8,16 @@ with *"Could not get a valid token and key from the cloud"*
 Not affiliated with Toshiba Lifestyle or Midea. Protocol notes:
 [toshiba-iolife-protocol](https://github.com/Greatdane/toshiba-iolife-protocol).
 
-**Read-only:** it only sends status queries (message type 0x0003). It cannot start, stop or
-change any appliance.
+**Read-only by default:** out of the box it only sends status queries (message type 0x0003) and
+cannot start, stop or change any appliance. Control is an opt-in option, off unless you turn it
+on and confirm it (see [Control](#control-opt-in-use-with-caution)). Upgrading from an older
+version keeps the integration read-only.
 
 ## Tested vs experimental
 
 **Only the 0xDB drum washer-dryer (TW-127XP4L) has been tested, because it is the only
-appliance I have.** Every other type below is **experimental and untested**: its decoder is
+appliance I have.** Tested here means reading its status; no control command has been tested.
+Every other type below is **experimental and untested**: its decoder is
 written from the field tables in the IoLIFE app's decoders, not from a real appliance, so values
 may be wrong or missing. Experimental appliances log a warning once at startup, and their main
 entity has an `experimental: true` attribute and the raw status bytes (`raw`).
@@ -145,10 +148,77 @@ appliance as off. For the others, entities become unavailable instead. A reply t
 decoded never stops the integration: that appliance's entities stay unavailable and the reason
 is logged at debug level.
 
-Not exposed: fields that only appear in replies to control commands or in appliance-initiated
+Not exposed as sensors: fields that only appear in replies to control commands or in appliance-initiated
 messages (for example the rice cooker's "set result"), and other status queries the app can
 send (the fridge's custom-setting and weekly-reminder queries, the type 0x51 photo-mode query).
-The integration sends only each type's base status query.
+Polling sends only each type's base status query.
+
+## Control (opt-in, use with caution)
+
+**I have not tested any control command on real hardware.** The commands are written from the
+IoLIFE app's own decoders. Only the air conditioner basics (power, mode, target temperature, fan,
+swing, eco, purifier) were confirmed, by
+[meitetu/Custom_Iolife_controller](https://github.com/meitetu/Custom_Iolife_controller) on one
+RAS-G221E8P; this integration sends the same frames. Everything else may do nothing, do
+something unexpected, or be refused by your model.
+
+### How to turn it on
+
+**Settings → Devices & services → Toshiba IoLIFE → Configure**:
+
+1. **Control mode**: *Read-only (safe)* (the default) or *Allow control (use with caution)*.
+   Choosing *Allow control* opens a confirmation step that explains the risks; you must tick
+   *I understand*. If you do not, the integration stays read-only.
+2. **Allow heating and cooking commands**: only shown once control is on, off by default, and
+   behind its own confirmation step with a fire-risk warning. It covers sending a cooking
+   program to the microwave / steam oven, setting the rice cooker's cooking end time, and
+   starting or timing a washer cycle in any mode other than plain wash (wash and dry and dry
+   do dry, and I treat the care modes as drying too, because some of their courses dry).
+
+The integration reloads after each change. Going back to read-only removes the control
+entities. Every command is logged as a warning (appliance name and command, no account details)
+and is followed by a status refresh. A command is refused when the appliance did not answer
+the last status query, because many commands repeat the current settings back to it. Control
+entities have an `untested_control: true` attribute.
+
+**Fire risk:** a heating appliance started remotely runs with nobody watching it. An empty or
+wrongly loaded oven, something left inside, or lint in a dryer can start a fire. I found no
+remote stop command for the oven or the rice cooker. Only allow heating if you will check the
+appliance in person every time.
+
+**Tip:** add `confirmation:` to dashboard buttons, so a stray tap does not send anything:
+
+```yaml
+type: button
+entity: button.washer_pause_cycle
+tap_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.washer_pause_cycle
+  confirmation:
+    text: Pause the washer?
+```
+
+### Control entities
+
+Settings that are rarely useful or raw are created **disabled**, like the sensors.
+
+| appliance | entities | needs heating option |
+|---|---|---|
+| Washers (0xDB, 0xDA) | Buttons: Start cycle, Pause cycle, Cancel timer, Finish cycle. Time: Timer end time. Selects: Mode setting, Course setting, Default drying setting. Switches: Child lock, Buzzer, Auto tub clean, Rinse mode, Low noise, Energy saving, 15-minute hot water, Ultra-fine bubbles, Mould protection, Drain foam protection, Auto detergent / softener dosing, Moisturised finish (0xDB) or Single rinse (0xDA). Numbers: Dry finish / Spin speed adjustment (raw) | Start cycle and Timer end time, unless the selected mode is Wash |
+| Air conditioner (0xAC) | Climate: power, HVAC mode (auto, cool, dry, heat, fan only), target temperature (16–30 °C in 0.5 °C steps), fan (auto, high, medium, low, quiet), swing (off, vertical, horizontal, both). Switches: Eco, Purifier, Internal drying, AI learning, Energy save, Comfort airflow, Away mode, Quick mode, Circulation fan, Eco power saving, Gentle cooling, High temperature airflow, Manual defrost, AI eco. Number: Target humidity setting. Button: Reset filter timer | no |
+| Refrigerator (0xCA) | Selects: Cooling mode setting, Ice making mode setting. Switches: Eco, Power saving, Away power saving, Low temperature mode, Vegetable sterilisation, Auto power saving (plus), UV blue LED, Low power cooling, Control lock, Auto door opening, Demo mode, Forced defrost, Ice tray cleaning. Button: Reset settings | no |
+| Microwave / steam oven (0xBF) | Numbers: Screen setting, New menu announcement, Finish adjustment memory (raw) | |
+| | Numbers (local, send nothing): Cooking program menu code, recipe number, cooking time, temperature or power, strength. Button: Send cooking program (heating) | **yes** |
+| Rice cooker (0xEA) | Number: Water hardness level setting (raw) | |
+| | Time: Cooking end time (heating) | **yes** |
+| Type 0x51 sensor | Buttons: Set clock to Home Assistant time, Take photo | no |
+
+Not offered: the fridge and freezer temperature settings (the app's tables give no scale, and a
+wrong value could spoil food), the rice cooker's full cooking settings, timers of the air
+conditioner, and anything the app sends that has no status to read back. The air conditioner
+beeps on every command (also seen by meitetu).
 
 ## Setup
 
@@ -180,5 +250,8 @@ under **Settings → Devices & services → Toshiba IoLIFE → Configure**.
 
 Tests run against a fake cloud: the washer tests use real captured replies, the experimental
 types use synthetic replies built from the field tables. Decoders live in
-`custom_components/toshiba_iolife/decoders/` (one module per type, no Home Assistant imports).
-Run them with `pip install -r requirements_test.txt && pytest`.
+`custom_components/toshiba_iolife/decoders/` (one module per type, no Home Assistant imports);
+each also builds its control bodies. Frames are built only in `api.py`, and a control frame
+only by `IoLifeClient.send_control`, which raises unless the client was created with control
+enabled (and, for heating commands, heating enabled). Tests check that read-only mode sends
+nothing but status queries, and that with heating off no heating frame can be sent. Run them with `pip install -r requirements_test.txt && pytest`.

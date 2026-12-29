@@ -1,7 +1,9 @@
 """Per-type status decoders for Toshiba IoLIFE appliances.
 
 Each supported type has a device type byte, a status query body (sent as message type
-0x0003 by api.query_frame, the only frame builder) and a decode(body) function.
+0x0003 by api.query_frame) and a decode(body) function. The modules also build control bodies
+(common.Command) for the opt-in control mode; only api.IoLifeClient turns them into frames, and
+only when control was enabled when the client was created.
 Only 0xDB has been tested on real hardware; every other type is experimental.
 No Home Assistant imports.
 """
