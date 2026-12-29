@@ -243,7 +243,9 @@ Each time an appliance's status changes, the integration appends the raw status 
 `config/toshiba_iolife_capture.csv` (about 2 MB maximum, then rotated), with the appliance
 type and model. It contains only status bytes and times, no account details, and helps confirm
 states that have not been observed yet. Please share it if a state looks wrong, and especially
-if you own one of the experimental types. It is included in Home Assistant backups; turn it off
+if you own one of the experimental types, with the
+[share appliance data](https://github.com/Greatdane/toshiba-iolife-protocol/issues/new?template=appliance-data.yml)
+form. A whole cycle, with what the app showed at the time, helps most. It is included in Home Assistant backups; turn it off
 under **Settings → Devices & services → Toshiba IoLIFE → Configure**.
 
 ## Development
