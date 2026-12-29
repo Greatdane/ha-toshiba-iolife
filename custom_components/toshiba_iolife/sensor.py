@@ -86,7 +86,7 @@ _WASHER_SENSORS: tuple[IoLifeSensorDescription, ...] = (
     IoLifeSensorDescription(
         key="remaining_time", device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
-        value=lambda s: math.ceil(s.remaining_s / 60) if s.running else 0),
+        value=lambda s: (None if s.remaining_s is None else math.ceil(s.remaining_s / 60)) if s.running else 0),
     IoLifeSensorDescription(
         key="finish_time", device_class=SensorDeviceClass.TIMESTAMP, value=_washer_finish),
     IoLifeSensorDescription(

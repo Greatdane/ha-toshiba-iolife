@@ -78,7 +78,7 @@ class WasherStatus:
     stages_pending: list[str]
     mode: str
     program: str
-    remaining_s: int
+    remaining_s: int | None
     finish_hour: int
     finish_minute: int
     door_open: bool
@@ -157,6 +157,16 @@ def _clock(hour: int, minute: int, second: int) -> str | None:
     return f"{hour:02d}:{minute:02d}:{second:02d}"
 
 
+# Longest plausible cycle; anything above is a placeholder. Seen on a real washer: EE EE EE EE on
+# the first reading after pressing start, before the time has been calculated.
+MAX_REMAINING_S = 24 * 3600
+
+
+def _remaining(raw: bytes) -> int | None:
+    value = int.from_bytes(raw, "little")
+    return None if value > MAX_REMAINING_S else value
+
+
 def decode(body: bytes) -> WasherStatus:
     if len(body) < 47 or body[0] != 0x00:
         raise ValueError("not a 0xDB status body")
@@ -170,7 +180,7 @@ def decode(body: bytes) -> WasherStatus:
         stages_pending=pending,
         mode=MODE.get(b[2], "none"),
         program=PROGRAM.get(b[3], "other"),
-        remaining_s=int.from_bytes(b[23:27], "little"),
+        remaining_s=_remaining(b[23:27]),
         finish_hour=b[5],
         finish_minute=b[4],
         door_open=bool(b[27] & 0x01),

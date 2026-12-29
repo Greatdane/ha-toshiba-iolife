@@ -238,3 +238,11 @@ async def test_capture_file_records_changes(hass: HomeAssistant, cloud) -> None:
     lines = open(hass.config.path("toshiba_iolife_capture.csv"), encoding="utf-8").read().splitlines()
     assert lines[0].startswith("time,") and len(lines) == 3
     assert lines[-1].endswith(SOFT_KEEP)
+
+
+def test_remaining_time_placeholder_is_unknown() -> None:
+    """Real washer, first reading after pressing start: remaining time is EE EE EE EE."""
+    body = bytes.fromhex("00ff0201380e003a0d0e030300000f4000420e02000050eeeeeeee0000000e03030e0300aaaac3c36363190a0e7b6d")
+    d = decode(body)
+    assert (d.state, d.remaining_s, d.program) == ("washing", None, "standard")
+    assert decode(bytes.fromhex(DRYING)).remaining_s == 797
