@@ -95,7 +95,7 @@ async def test_entities_through_a_cycle(hass: HomeAssistant, cloud) -> None:
 
 
 async def test_session_expiry_relogs_in(hass: HomeAssistant, cloud) -> None:
-    """A session that expires long after our login is simply renewed."""
+    """A session that expires long after the last login is simply renewed."""
     entry = await _setup(hass)
     assert cloud.logins == 1
     entry.runtime_data._last_login = dt_util.utcnow() - timedelta(hours=2)

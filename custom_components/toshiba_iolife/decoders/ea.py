@@ -16,6 +16,10 @@ ACTIVE_STATES = {"soak", "rice_cooking", "steam", "heat_cleaning", "cooking", "a
 TIMED_STATES = ACTIVE_STATES | {"reserved", "reserved_app"}
 
 STATE_OPTIONS = ["off", *STATE.values(), "other"]
+WATER_HARDNESS_OPTIONS = ["level", "value"]
+# Rice "brands" 0x13 and 0x14 use bytes 6-7 as cooking time and temperature; every other brand
+# uses them as cooking method and rice hardness.
+TIME_TEMPERATURE_BRANDS = (0x13, 0x14)
 
 
 def query_body() -> bytes:
@@ -37,6 +41,22 @@ class RiceCookerStatus:
     finish_minute: int | None
     keep_warm_exceeded: bool
     error: int
+    recipe_code: int = 0
+    rice_brand: int = 0
+    cooking_time: int | None = None
+    cooking_temperature: int | None = None
+    cooking_method: int | None = None
+    rice_hardness: int | None = None
+    water_hardness_select: str = "level"
+    water_hardness: int = 0
+    soak_time: int = 0
+    pump_time_correction_1: int = 0
+    pump_time_correction_2: int = 0
+    process_time_correction_1: int = 0
+    process_time_correction_2: int = 0
+    additional_correction_1: int = 0
+    additional_correction_2: int = 0
+    accepts_commands: bool | None = None
     body: bytes = field(repr=False, default=b"")
 
     @property
@@ -51,6 +71,9 @@ def decode(body: bytes) -> RiceCookerStatus:
     remaining = None if None in (h, m, s) else h * 3600 + m * 60 + s
     # End time: b[15] = hour, b[14] = minute; 0xFF in the hour byte means not set.
     fh, fm = (None, None) if body[15] == 0xFF else (_bcd(body[15]), _bcd(body[14]))
+    brand = body[4] | (body[5] << 8)
+    timed = brand in TIME_TEMPERATURE_BRANDS
+    by_value = bool(body[8] & 0x80)
     return RiceCookerStatus(
         state=STATE.get(body[23], "other"),
         state_raw=body[23],
@@ -60,5 +83,21 @@ def decode(body: bytes) -> RiceCookerStatus:
         finish_minute=fm,
         keep_warm_exceeded=bool(body[24] & 0x40),
         error=body[18] | (body[19] << 8),
+        recipe_code=body[2] | (body[3] << 8),
+        rice_brand=brand,
+        cooking_time=body[6] if timed else None,
+        cooking_temperature=body[7] if timed else None,
+        cooking_method=None if timed else body[6],
+        rice_hardness=None if timed else body[7],
+        water_hardness_select="value" if by_value else "level",
+        water_hardness=body[9] if by_value else body[8] & 0x7F,
+        soak_time=body[10],
+        pump_time_correction_1=body[11] & 0x0F,
+        pump_time_correction_2=body[11] >> 4,
+        process_time_correction_1=body[12] & 0x0F,
+        process_time_correction_2=body[12] >> 4,
+        additional_correction_1=body[13] & 0x0F,
+        additional_correction_2=body[13] >> 4,
+        accepts_commands=bool(body[25] & 0x80) if len(body) > 25 else None,
         body=bytes(body),
     )

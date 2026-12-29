@@ -19,7 +19,7 @@ CAPTURE_MAX_BYTES = 2_000_000
 
 # Login failures in a row (during polling) before Home Assistant asks for the password again.
 AUTH_FAILURES_BEFORE_REAUTH = 3
-# If our session is invalidated this soon after logging in, another login is using the account.
+# If the session is invalidated this soon after logging in, another login is using the account.
 SESSION_STOLEN_WINDOW = timedelta(minutes=10)
 SESSION_BACKOFF = (timedelta(minutes=5), timedelta(minutes=15), timedelta(minutes=60))
 

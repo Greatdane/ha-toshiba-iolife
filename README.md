@@ -14,7 +14,7 @@ change any appliance.
 ## Tested vs experimental
 
 **Only the 0xDB drum washer-dryer (TW-127XP4L) has been tested, because it is the only
-appliance we have.** Every other type below is **experimental and untested**: its decoder is
+appliance I have.** Every other type below is **experimental and untested**: its decoder is
 written from the field tables in the IoLIFE app's decoders, not from a real appliance, so values
 may be wrong or missing. Experimental appliances log a warning once at startup, and their main
 entity has an `experimental: true` attribute and the raw status bytes (`raw`).
@@ -37,76 +37,118 @@ capture file (see below). That is how these decoders become tested.
 Each appliance is polled once a minute. Entity names below are the English names; entity IDs
 follow the appliance name, for example `sensor.washer_status`.
 
+Every field of each appliance's status reply is exposed. To keep the device page usable, only
+the main entities are **enabled by default** (marked **on** below). The rest are created
+**disabled**: enable the ones you want under **Settings → Devices & services → Toshiba IoLIFE
+→ (device) → Entities**. Values whose meaning or scale is not clear from the app's tables are
+named *(raw)* and shown as plain numbers without a unit. Disabled and raw entities are mostly
+in the *Diagnostic* section of the device page.
+
 ### Drum washer-dryer (0xDB, tested) and top-load washer (0xDA, experimental)
 
-| entity | |
-|---|---|
-| Status | off, before start, washing, rinsing, spinning, drying, soft keep, finished, standby, paused, … |
-| Current stage | wash, rinse, spin, dry, soft keep, none |
-| Time remaining | minutes |
-| Finish time | timestamp while running |
-| Course, Mode | for example standard / dry |
-| Running, Door | binary sensors |
-| Recalculating time remaining, Drain filter, Dryer filter, Error code | diagnostic |
+| entity | | default |
+|---|---|---|
+| Status | off, before start, washing, rinsing, spinning, drying, soft keep, finished, standby, paused, … | **on** |
+| Current stage | wash, rinse, spin, dry, soft keep, none | **on** |
+| Time remaining | minutes | **on** |
+| Finish time | timestamp while running | **on** |
+| Course, Mode | for example standard / dry | **on** |
+| Running, Door | binary sensors | **on** |
+| Recalculating time remaining, Drain filter needs cleaning, Dryer filter needs cleaning, Error code | diagnostic | **on** |
+| Course code, Last command, Machine status, Appliance clock | the washer's own clock (HH:MM:SS) | off |
+| Wash time setting (minutes), Wash and rinse steps, Default drying | settings of the current course | off |
+| Rinse / Spin / Dry / Water temperature setting, Dry finish adjustment, Spin speed adjustment | raw | off |
+| Wash course …, Wash and dry course …, Dry course drying | per-course defaults, raw | off |
+| Detergent / Softener level, level note, type, amount | auto-dosing models, raw | off |
+| Stages at start, Earliest / Latest timer end hour and minute (raw), Timer mode (raw), App course number | | off |
+| Child lock, Buzzer, Auto tub clean, Rinse mode, Low noise, Energy saving, 15-minute hot water, Ultra-fine bubbles, Mould protection setting, Drain foam protection, Auto detergent / softener dosing | setting flags | off |
+| Water in tub, Tub hot, Water hot, Over capacity, Drain filter care | status flags | off |
+| Moisturised finish (0xDB only); Single rinse and Sub-model (raw) (0xDA only) | | off |
 
 When the washer switches itself off, Status shows **off** and the other entities become
-unavailable. The top-load washer uses the same layout; its longer course list means some
-courses show as *unknown* (the raw `course_code` attribute on Status has the number).
+unavailable. The top-load washer uses the same layout with its own, longer course list. On the
+drum washer, Course keeps the course list I have tested; *Course code* has the number for any
+course shown as *other*.
 
 ### Air conditioner (0xAC, experimental)
 
-| entity | |
-|---|---|
-| Mode | off, auto, cool, dry, heat, fan only, smart dry |
-| Target temperature, Indoor temperature, Outdoor temperature | °C |
-| Indoor humidity | % (models with a humidity sensor) |
-| Fan speed | auto, high, medium, low, quiet |
-| Power | binary sensor |
-| Filter needs cleaning, Error code | diagnostic |
+| entity | | default |
+|---|---|---|
+| Mode | off, auto, cool, dry, heat, fan only, smart dry | **on** |
+| Target temperature, Indoor temperature, Outdoor temperature | °C | **on** |
+| Indoor humidity | % (models with a humidity sensor) | **on** |
+| Fan speed | auto, high, medium, low, quiet | **on** |
+| Power | binary sensor | **on** |
+| Filter needs cleaning, Error code | diagnostic | **on** |
+| Target humidity | % | off |
+| Operating mode | the mode the unit is actually running | off |
+| On timer, Off timer, On timer time, Off timer time | minutes | off |
+| Fan speed, Vertical / Horizontal swing, Vertical / Horizontal louvre angle, Rate select, Dehumidify level, No wind sense, No wind sense 2, High temperature monitor status, Air monitor status, Area, Wind radar | raw | off |
+| Eco, Purifier, Internal drying, Cool/heat sensing, Manual / Auto cleaning, AI learning, AI eco, High temperature monitor, Filter full, Circulation fan, Eco power saving, Energy save, Comfort airflow, Quick heating, Daily timer, Remote timer, Quick mode, Air monitor, Radar, Radar area A1–C3, Defrosting, Away mode, Air cleaning, Air cleaning running, UV-C, Gentle cooling, High temperature airflow, Manual defrost, Preheat setting, Preheating, Louvre removed | flags | off |
+
+Flags from bytes 24–27 are only sent by newer units; on others they stay *unknown*.
 
 ### Refrigerator (0xCA, experimental)
 
-| entity | |
-|---|---|
-| Cooling mode | normal, quick freezing, vegetables, chilled, thawing, hot food cooling, … |
-| Room temperature | °C (the sensor outside the fridge) |
-| Ice maker | running, water shortage, ice full, stopped |
-| Fridge door, Freezer door, Ice compartment door, Vegetable drawer | binary sensors |
-| Error code | diagnostic |
+| entity | | default |
+|---|---|---|
+| Cooling mode | normal, quick freezing, vegetables, chilled, thawing, hot food cooling, … | **on** |
+| Room temperature | °C (the sensor outside the fridge) | **on** |
+| Ice maker | running, water shortage, ice full, stopped | **on** |
+| Fridge door, Freezer door, Ice compartment door, Vegetable drawer | binary sensors | **on** |
+| Error code | diagnostic | **on** |
+| Ice making mode | normal, quick, off | off |
+| Fridge setting, Freezer setting, Power, Daily energy, Timer | raw | off |
+| Eco, Power saving, Away power saving, Auto power saving, Auto power saving plus, Low temperature mode, Low power cooling, Vegetable sterilisation, UV blue LED, Control lock, Auto door opening, Demo mode, Forced defrost, Ice tray cleaning, Settings reset, Moisture mode, Pre-cooling, Defrosting | flags | off |
 
-The fridge and freezer settings are raw numbers (`fridge_setting`, `freezer_setting`
-attributes on Cooling mode); the app's tables do not say what they map to.
+The app's tables do not give a scale for Power and Daily energy, or say what the fridge and
+freezer settings map to.
 
 ### Microwave / steam oven range (0xBF, experimental)
 
-| entity | |
-|---|---|
-| Status | off, idle, cooking, paused, step finished, finished, error |
-| Time remaining | the unit is not stated in the app's tables; shown as seconds (unconfirmed) |
-| Running, Door, Water tank needs refilling | binary sensors |
-| Error code | diagnostic |
+| entity | | default |
+|---|---|---|
+| Status | off, idle, cooking, paused, step finished, finished, error | **on** |
+| Time remaining | the unit is not stated in the app's tables; shown as seconds (unconfirmed) | **on** |
+| Running, Door, Water tank needs refilling | binary sensors | **on** |
+| Hot inside, Cooling down | binary sensors | **on** |
+| Error code | diagnostic | **on** |
+| Menu code, Recipe number, Step number | | off |
+| Cooking time 1 / 2, Temperature or power 1 / 2 (manual menus), Cooking strength (other menus) | raw | off |
+| Screen setting, Screen type, Screen level, Screen background, Display brightness, New menu announcement, Finish adjustment memory | raw | off |
+| Paused, Display ready, Demo mode, Ready to receive recipe, High temperature setting / cooking, Ferment, thaw or bakery high temperature, Low-temperature steam high temperature, Remaining time shown, Finish / Remaining time / Temperature adjustable, Key / Completion / Alarm sound, Light when door opens / while preheating / while cooking | flags | off |
 
 ### Rice cooker (0xEA, experimental)
 
-| entity | |
-|---|---|
-| Status | off, stopped, soaking, cooking rice, steaming, keeping warm, timer set, … |
-| Time remaining | minutes |
-| Finish time | timestamp while cooking or when a timer is set |
-| Running | binary sensor |
-| Kept warm too long, Error code | diagnostic |
+| entity | | default |
+|---|---|---|
+| Status | off, stopped, soaking, cooking rice, steaming, keeping warm, timer set, … | **on** |
+| Time remaining | minutes | **on** |
+| Finish time | timestamp while cooking or when a timer is set | **on** |
+| Running | binary sensor | **on** |
+| Kept warm too long, Error code | diagnostic | **on** |
+| Course code, Recipe code, Rice variety | raw | off |
+| Cooking time / temperature setting (some rice varieties), Cooking method, Rice hardness (the others) | raw | off |
+| Water hardness input (level or value), Water hardness, Soak time, Pump / Process time correction 1–2, Additional correction 1–2 | raw | off |
+| Accepts app commands | binary sensor | off |
 
 ### Type 0x51 sensor (experimental)
 
-| entity | |
-|---|---|
-| Battery | normal, low, replace, … |
-| Temperature (raw), Light (raw) | diagnostic; the scale is unknown |
+| entity | | default |
+|---|---|---|
+| Battery | normal, low, replace, … | **on** |
+| Temperature (raw), Light (raw) | diagnostic; the scale is unknown | **on** |
+| Device clock | the sensor's own clock | off |
 
 For the oven, rice cooker and washers, Status shows **off** when the cloud reports the
 appliance as off. For the others, entities become unavailable instead. A reply that cannot be
 decoded never stops the integration: that appliance's entities stay unavailable and the reason
 is logged at debug level.
+
+Not exposed: fields that only appear in replies to control commands or in appliance-initiated
+messages (for example the rice cooker's "set result"), and other status queries the app can
+send (the fridge's custom-setting and weekly-reminder queries, the type 0x51 photo-mode query).
+The integration sends only each type's base status query.
 
 ## Setup
 

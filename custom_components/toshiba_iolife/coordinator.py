@@ -91,7 +91,7 @@ class IoLifeCoordinator(DataUpdateCoordinator[dict[str, ApplianceState]]):
         self._last_login = dt_util.utcnow()
 
     def _session_lost(self) -> None:
-        """Our session was invalidated. If that happened soon after we logged in, another device
+        """The session was invalidated. If that happened soon after logging in, another device
         (usually the IoLIFE app on the same account) is using it: back off instead of fighting."""
         now = dt_util.utcnow()
         if self._last_login and now - self._last_login < SESSION_STOLEN_WINDOW:
@@ -156,7 +156,7 @@ class IoLifeCoordinator(DataUpdateCoordinator[dict[str, ApplianceState]]):
                 await self.hass.async_add_executor_job(self._record, appliance, status)
             st.online, st.offline, st.status, st.failures, st.last_error = True, False, status, 0, None
         if any(s.failures == 0 for s in self._states.values()):
-            # A clean poll: the session is ours again.
+            # A clean poll: the session belongs to this integration again.
             self._backoff_step, self._backoff_until = 0, None
         if self._states and all(s.failures >= MAX_FAILURES for s in self._states.values()):
             raise UpdateFailed(next(iter(self._states.values())).last_error or "all polls failed")

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -128,9 +128,95 @@ MAIN: dict[str, IoLifeMainDescription] = {
         value=lambda s: s.battery, attrs=lambda s: {"battery_code": s.battery_raw}),
 }
 
+def _raw(key: str, value: Callable[[Any], Any], *, unit: str | None = None,
+         measurement: bool = False) -> IoLifeSensorDescription:
+    """A raw or rarely useful value: diagnostic and disabled by default."""
+    return IoLifeSensorDescription(
+        key=key, entity_category=EntityCategory.DIAGNOSTIC, entity_registry_enabled_default=False,
+        native_unit_of_measurement=unit, state_class=SensorStateClass.MEASUREMENT if measurement else None,
+        value=value)
+
+
+def _enum(key: str, options: list[str], value: Callable[[Any], Any]) -> IoLifeSensorDescription:
+    """A coded value with a known list of names: diagnostic and disabled by default."""
+    return IoLifeSensorDescription(
+        key=key, device_class=SensorDeviceClass.ENUM, options=options,
+        entity_category=EntityCategory.DIAGNOSTIC, entity_registry_enabled_default=False, value=value)
+
+
+def _setting_minutes(key: str, value: Callable[[Any], Any]) -> IoLifeSensorDescription:
+    return IoLifeSensorDescription(
+        key=key, device_class=SensorDeviceClass.DURATION, native_unit_of_measurement=UnitOfTime.MINUTES,
+        entity_category=EntityCategory.DIAGNOSTIC, entity_registry_enabled_default=False, value=value)
+
+
+def _local(when: datetime | None) -> datetime | None:
+    """Attach Home Assistant's time zone to a wall-clock time reported by an appliance."""
+    return None if when is None else when.replace(tzinfo=dt_util.get_default_time_zone())
+
+
+def _stages(stages: list[str]) -> str:
+    return ", ".join(stages) if stages else "none"
+
+
+# Extra washer fields from the app's tables (both washer types; all disabled by default).
+_WASHER_EXTRA: tuple[IoLifeSensorDescription, ...] = (
+    _raw("course_code", lambda s: s.program_raw),
+    _enum("washer_command", db.COMMAND_OPTIONS, lambda s: s.command),
+    _enum("machine_status", db.MACHINE_STATUS_OPTIONS, lambda s: s.machine_status_name),
+    _raw("washer_clock", lambda s: s.clock),
+    _setting_minutes("wash_time_setting", lambda s: s.wash_time_min),
+    _raw("rinse_setting_raw", lambda s: s.rinse_raw),
+    _raw("spin_setting_raw", lambda s: s.spin_time_raw),
+    _raw("dry_setting_raw", lambda s: s.dry_raw),
+    _enum("wash_rinse", db.WASH_RINSE_OPTIONS, lambda s: s.wash_rinse),
+    _raw("water_temperature_setting_raw", lambda s: s.temperature_raw),
+    _raw("dry_finish_adjust_raw", lambda s: s.dry_finish_adjust),
+    _raw("spin_speed_adjust_raw", lambda s: s.spin_rotate_adjust),
+    _enum("default_dry", db.DEFAULT_DRY_OPTIONS, lambda s: s.default_dry),
+    _raw("app_course_number", lambda s: s.app_course_number),
+    _raw("reservation_mode_raw", lambda s: s.reservation_mode),
+    _raw("op_wash_time_raw", lambda s: s.op_wash_time),
+    _raw("op_wash_rinses_raw", lambda s: s.op_wash_rinses),
+    _raw("op_wash_spin_time_raw", lambda s: s.op_wash_spin_time),
+    _raw("op_wash_dry_time_raw", lambda s: s.op_wash_dry_time),
+    _raw("op_wash_dry_rinses_raw", lambda s: s.op_wash_dry_rinses),
+    _raw("op_wash_dry_spin_time_raw", lambda s: s.op_wash_dry_spin_time),
+    _raw("op_wash_dry_dry_set_raw", lambda s: s.op_wash_dry_dry_set),
+    _raw("op_dry_dry_set_raw", lambda s: s.op_dry_dry_set),
+    _raw("detergent_level_raw", lambda s: s.detergent_level),
+    _raw("detergent_level_note_raw", lambda s: s.detergent_level_note),
+    _raw("softener_level_raw", lambda s: s.softener_level),
+    _raw("softener_level_note_raw", lambda s: s.softener_level_note),
+    _raw("detergent_name_raw", lambda s: s.detergent_name),
+    _raw("softener_name_raw", lambda s: s.softener_name),
+    _raw("detergent_amount_raw", lambda s: s.detergent_amount),
+    _raw("softener_amount_raw", lambda s: s.softener_amount),
+    _raw("stages_at_start", lambda s: _stages(s.stages_at_start)),
+    _raw("reservation_earliest_hour", lambda s: s.reservation_earliest_hour),
+    _raw("reservation_earliest_minute_raw", lambda s: s.reservation_earliest_min_code),
+    _raw("reservation_latest_hour", lambda s: s.reservation_latest_hour),
+    _raw("reservation_latest_minute_raw", lambda s: s.reservation_latest_min_code),
+)
+
+# Top-load washer: same fields, its own (longer) course table, plus the sub-model number.
+_TOP_LOAD_SENSORS: tuple[IoLifeSensorDescription, ...] = tuple(
+    replace(d, options=db.DA_PROGRAM_OPTIONS, value=lambda s: db.DA_PROGRAM.get(s.program_raw, "other"))
+    if d.key == "course" else d for d in _WASHER_SENSORS
+) + _WASHER_EXTRA + (_raw("sub_model_raw", lambda s: s.sub_model),)
+
+
+def _ac_value(key: str) -> IoLifeSensorDescription:
+    return _raw(f"ac_{key}", lambda s: s.values[key])
+
+
+def _oven(key: str, attr: str) -> IoLifeSensorDescription:
+    return _raw(key, lambda s: getattr(s, attr))
+
+
 SENSORS: dict[str, tuple[IoLifeSensorDescription, ...]] = {
-    "0xDB": _WASHER_SENSORS,
-    "0xDA": _WASHER_SENSORS,
+    "0xDB": _WASHER_SENSORS + _WASHER_EXTRA,
+    "0xDA": _TOP_LOAD_SENSORS,
     "0xAC": (
         _temp("target_temperature", lambda s: s.target_temperature),
         _temp("indoor_temperature", lambda s: s.indoor_temperature),
@@ -143,6 +229,14 @@ SENSORS: dict[str, tuple[IoLifeSensorDescription, ...]] = {
             key="fan_speed", device_class=SensorDeviceClass.ENUM, options=ac.FAN_OPTIONS,
             value=lambda s: s.fan_speed),
         _error(lambda s: s.error),
+        IoLifeSensorDescription(
+            key="target_humidity", device_class=SensorDeviceClass.HUMIDITY,
+            native_unit_of_measurement=PERCENTAGE, entity_registry_enabled_default=False,
+            value=lambda s: s.target_humidity),
+        _enum("ac_real_mode", ac.REAL_MODE_OPTIONS, lambda s: s.real_mode),
+        _setting_minutes("on_timer_time", lambda s: s.on_timer_min),
+        _setting_minutes("off_timer_time", lambda s: s.off_timer_min),
+        *(_ac_value(k) for k in ac.FIELDS),
     ),
     "0xCA": (
         _temp("room_temperature", lambda s: s.room_temperature),
@@ -150,12 +244,33 @@ SENSORS: dict[str, tuple[IoLifeSensorDescription, ...]] = {
             key="ice_maker", device_class=SensorDeviceClass.ENUM, options=ca.ICE_MAKING_OPTIONS,
             value=lambda s: s.ice_making),
         _error(lambda s: s.error),
+        _enum("ice_making_mode", ca.ICE_MODE_OPTIONS, lambda s: s.ice_mode),
+        _raw("fridge_setting_raw", lambda s: s.fridge_setting),
+        _raw("freezer_setting_raw", lambda s: s.freezer_setting),
+        _raw("power_raw", lambda s: s.power_raw, measurement=True),
+        _raw("daily_energy_raw", lambda s: s.daily_energy_raw, measurement=True),
+        _raw("fridge_timer_raw", lambda s: s.timer_raw),
     ),
     "0xBF": (
         IoLifeSensorDescription(
             key="remaining_time", device_class=SensorDeviceClass.DURATION,
             native_unit_of_measurement=UnitOfTime.SECONDS, value=lambda s: s.remaining_s),
         _error(lambda s: s.error),
+        _oven("menu_code", "menu_code"),
+        _oven("recipe_number", "recipe_number"),
+        _oven("process_number", "process_number"),
+        _oven("cooking_time_1_raw", "cooking_time_1"),
+        _oven("cooking_time_2_raw", "cooking_time_2"),
+        _oven("temp_or_power_1_raw", "temp_or_power_1"),
+        _oven("temp_or_power_2_raw", "temp_or_power_2"),
+        _oven("cooking_strength_raw", "cooking_strength"),
+        _oven("screen_setting_raw", "screen_setting"),
+        _oven("new_menu_announcement_raw", "new_menu_announcement"),
+        _oven("finish_adjustment_memory_raw", "finish_adjustment_memory"),
+        _oven("screen_type_raw", "screen_type"),
+        _oven("screen_level_raw", "screen_level"),
+        _oven("lcd_brightness_raw", "lcd_brightness"),
+        _oven("screen_background_raw", "screen_background"),
     ),
     "0xEA": (
         IoLifeSensorDescription(
@@ -165,6 +280,22 @@ SENSORS: dict[str, tuple[IoLifeSensorDescription, ...]] = {
             key="finish_time", device_class=SensorDeviceClass.TIMESTAMP,
             value=lambda s: _clock(s.finish_hour, s.finish_minute) if s.state in ea.TIMED_STATES else None),
         _error(lambda s: s.error),
+        _raw("course_code", lambda s: s.course),
+        _raw("recipe_code", lambda s: s.recipe_code),
+        _raw("rice_brand_raw", lambda s: s.rice_brand),
+        _raw("cooking_time_setting_raw", lambda s: s.cooking_time),
+        _raw("cooking_temperature_setting_raw", lambda s: s.cooking_temperature),
+        _raw("cooking_method_raw", lambda s: s.cooking_method),
+        _raw("rice_hardness_raw", lambda s: s.rice_hardness),
+        _enum("water_hardness_input", ea.WATER_HARDNESS_OPTIONS, lambda s: s.water_hardness_select),
+        _raw("water_hardness_raw", lambda s: s.water_hardness),
+        _raw("soak_time_raw", lambda s: s.soak_time),
+        _raw("pump_time_correction_1_raw", lambda s: s.pump_time_correction_1),
+        _raw("pump_time_correction_2_raw", lambda s: s.pump_time_correction_2),
+        _raw("process_time_correction_1_raw", lambda s: s.process_time_correction_1),
+        _raw("process_time_correction_2_raw", lambda s: s.process_time_correction_2),
+        _raw("additional_correction_1_raw", lambda s: s.additional_correction_1),
+        _raw("additional_correction_2_raw", lambda s: s.additional_correction_2),
     ),
     "0x51": (
         IoLifeSensorDescription(
@@ -173,6 +304,10 @@ SENSORS: dict[str, tuple[IoLifeSensorDescription, ...]] = {
         IoLifeSensorDescription(
             key="light_raw", entity_category=EntityCategory.DIAGNOSTIC,
             state_class=SensorStateClass.MEASUREMENT, value=lambda s: s.light_raw),
+        IoLifeSensorDescription(
+            key="device_clock", device_class=SensorDeviceClass.TIMESTAMP,
+            entity_category=EntityCategory.DIAGNOSTIC, entity_registry_enabled_default=False,
+            value=lambda s: _local(s.clock)),
     ),
 }
 

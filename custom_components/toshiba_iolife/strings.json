@@ -83,6 +83,70 @@
           "mute": "Quiet",
           "soft": "Soft",
           "delicate_dryer": "Delicate dry",
+          "soak": "Soak",
+          "odor_eliminating": "Odour eliminating",
+          "empty": "Empty",
+          "degerm": "Degerm",
+          "auto_care": "Auto care",
+          "auto_twice_wash": "Auto twice wash",
+          "prewash_plus": "Prewash plus",
+          "uv_wash_and_dry": "UV wash and dry",
+          "uv_dry_with_rotation": "UV dry with rotation",
+          "uv_dry_without_rotation": "UV dry without rotation",
+          "forty_five_wash": "45 wash",
+          "fragrant_and_delicate": "Fragrant and delicate",
+          "tick_extermination": "Tick extermination",
+          "pollen": "Pollen",
+          "app_course_1": "App course 1",
+          "app_course_2": "App course 2",
+          "app_course_3": "App course 3",
+          "app_course": "App course",
+          "uv_wash": "UV wash",
+          "uv_without_rotation": "UV without rotation",
+          "uv_with_rotation": "UV with rotation",
+          "uv_deodorize_without_rotation": "UV deodorise without rotation",
+          "uv_deodorize_with_rotation": "UV deodorise with rotation",
+          "sixty_tub_clean": "60 tub clean",
+          "hot_wash": "Hot wash",
+          "tub_clean_wash_dry": "Tub clean (wash and dry)",
+          "sanitization_dry": "Sanitisation dry",
+          "sanitization_deodorize": "Sanitisation deodorise",
+          "tub_clean_2": "Tub clean 2",
+          "tub_clean_tub_dry": "Tub clean and tub dry",
+          "tub_dry": "Tub dry",
+          "sports_wear_2": "Sportswear 2",
+          "wrinkle_reduction": "Wrinkle reduction",
+          "tub_wind_dry": "Tub air dry",
+          "indoor_dry": "Indoor drying",
+          "rinse_wait": "Rinse wait",
+          "sheets": "Sheets",
+          "lace_curtain": "Lace curtains",
+          "towel": "Towels",
+          "fleece": "Fleece",
+          "school_uniform": "School uniform",
+          "slacks_skirt": "Slacks and skirts",
+          "jeans": "Jeans",
+          "cap": "Caps",
+          "down_jacket": "Down jacket",
+          "bet_putt": "Bed pad",
+          "functional_underwear": "Functional underwear",
+          "reusable_bag": "Reusable bags",
+          "duvet": "Duvet",
+          "t_shirt_recovery": "T-shirt recovery",
+          "sports_wear": "Sportswear",
+          "light_dirt": "Light dirt",
+          "wash_thoroughly_and_rinse": "Thorough wash and rinse",
+          "quick_wash_and_dry": "Quick wash and dry",
+          "yellowing_off": "Yellowing removal",
+          "disinfection_clothing": "Clothing disinfection",
+          "keep_water_temperature": "Keep water temperature",
+          "prewash": "Prewash",
+          "soak_2": "Soak 2",
+          "fragrant_and_delicate_2": "Fragrant and delicate 2",
+          "super_concentrated_soak": "Super concentrated soak",
+          "no_rinse_and_delicate": "No rinse, delicate",
+          "t_shirt_recovery_pro": "T-shirt recovery pro",
+          "customize": "Custom",
           "other": "Other"
         }
       },
@@ -213,6 +277,332 @@
       },
       "light_raw": {
         "name": "Light (raw)"
+      },
+      "course_code": {
+        "name": "Course code"
+      },
+      "washer_command": {
+        "name": "Last command",
+        "state": {
+          "none": "None",
+          "temporary_stop": "Pause",
+          "reservation_fix": "Timer confirmed",
+          "reservation_cancel": "Timer cancelled",
+          "reservation_start": "Timer started",
+          "reservation_set": "Timer set",
+          "finish": "Finish",
+          "auto_dispenser_setting_change": "Auto dispenser setting changed"
+        }
+      },
+      "machine_status": {
+        "name": "Machine status",
+        "state": {
+          "power_off": "Power off",
+          "power_on": "Power on",
+          "running": "Running",
+          "pause": "Paused",
+          "finish": "Finished",
+          "pop_up": "Pop-up",
+          "other": "Other"
+        }
+      },
+      "washer_clock": {
+        "name": "Appliance clock"
+      },
+      "wash_time_setting": {
+        "name": "Wash time setting"
+      },
+      "rinse_setting_raw": {
+        "name": "Rinse setting (raw)"
+      },
+      "spin_setting_raw": {
+        "name": "Spin setting (raw)"
+      },
+      "dry_setting_raw": {
+        "name": "Dry setting (raw)"
+      },
+      "wash_rinse": {
+        "name": "Wash and rinse steps",
+        "state": {
+          "none": "None",
+          "wash": "Wash",
+          "wash_to_rinse": "Wash to rinse",
+          "rinse": "Rinse",
+          "hidden": "Hidden",
+          "other": "Other"
+        }
+      },
+      "water_temperature_setting_raw": {
+        "name": "Water temperature setting (raw)"
+      },
+      "dry_finish_adjust_raw": {
+        "name": "Dry finish adjustment (raw)"
+      },
+      "spin_speed_adjust_raw": {
+        "name": "Spin speed adjustment (raw)"
+      },
+      "default_dry": {
+        "name": "Default drying",
+        "state": {
+          "energy_saving": "Energy saving",
+          "speed": "Speed",
+          "power_saving": "Power saving",
+          "other": "Other"
+        }
+      },
+      "app_course_number": {
+        "name": "App course number"
+      },
+      "reservation_mode_raw": {
+        "name": "Timer mode (raw)"
+      },
+      "op_wash_time_raw": {
+        "name": "Wash course wash time (raw)"
+      },
+      "op_wash_rinses_raw": {
+        "name": "Wash course rinses (raw)"
+      },
+      "op_wash_spin_time_raw": {
+        "name": "Wash course spin time (raw)"
+      },
+      "op_wash_dry_time_raw": {
+        "name": "Wash and dry course wash time (raw)"
+      },
+      "op_wash_dry_rinses_raw": {
+        "name": "Wash and dry course rinses (raw)"
+      },
+      "op_wash_dry_spin_time_raw": {
+        "name": "Wash and dry course spin time (raw)"
+      },
+      "op_wash_dry_dry_set_raw": {
+        "name": "Wash and dry course drying (raw)"
+      },
+      "op_dry_dry_set_raw": {
+        "name": "Dry course drying (raw)"
+      },
+      "detergent_level_raw": {
+        "name": "Detergent level (raw)"
+      },
+      "detergent_level_note_raw": {
+        "name": "Detergent level note (raw)"
+      },
+      "softener_level_raw": {
+        "name": "Softener level (raw)"
+      },
+      "softener_level_note_raw": {
+        "name": "Softener level note (raw)"
+      },
+      "detergent_name_raw": {
+        "name": "Detergent type (raw)"
+      },
+      "softener_name_raw": {
+        "name": "Softener type (raw)"
+      },
+      "detergent_amount_raw": {
+        "name": "Detergent amount (raw)"
+      },
+      "softener_amount_raw": {
+        "name": "Softener amount (raw)"
+      },
+      "stages_at_start": {
+        "name": "Stages at start"
+      },
+      "reservation_earliest_hour": {
+        "name": "Earliest timer end hour"
+      },
+      "reservation_earliest_minute_raw": {
+        "name": "Earliest timer end minute (raw)"
+      },
+      "reservation_latest_hour": {
+        "name": "Latest timer end hour"
+      },
+      "reservation_latest_minute_raw": {
+        "name": "Latest timer end minute (raw)"
+      },
+      "sub_model_raw": {
+        "name": "Sub-model (raw)"
+      },
+      "target_humidity": {
+        "name": "Target humidity"
+      },
+      "ac_real_mode": {
+        "name": "Operating mode",
+        "state": {
+          "none": "None",
+          "auto": "Auto",
+          "cool": "Cool",
+          "dry": "Dry",
+          "heat": "Heat",
+          "fan": "Fan only",
+          "smart_dry": "Smart dry",
+          "other": "Other"
+        }
+      },
+      "on_timer_time": {
+        "name": "On timer time"
+      },
+      "off_timer_time": {
+        "name": "Off timer time"
+      },
+      "ac_fan_percent": {
+        "name": "Fan speed (raw)"
+      },
+      "ac_swing_lr": {
+        "name": "Horizontal swing (raw)"
+      },
+      "ac_swing_ud": {
+        "name": "Vertical swing (raw)"
+      },
+      "ac_rate_select": {
+        "name": "Rate select (raw)"
+      },
+      "ac_high_temp_monitor_status": {
+        "name": "High temperature monitor status (raw)"
+      },
+      "ac_no_wind_sense": {
+        "name": "No wind sense (raw)"
+      },
+      "ac_deflector_ud": {
+        "name": "Vertical louvre angle (raw)"
+      },
+      "ac_deflector_lr": {
+        "name": "Horizontal louvre angle (raw)"
+      },
+      "ac_dehumidify": {
+        "name": "Dehumidify level (raw)"
+      },
+      "ac_air_monitor_status": {
+        "name": "Air monitor status (raw)"
+      },
+      "ac_new_no_wind_sense": {
+        "name": "No wind sense 2 (raw)"
+      },
+      "ac_area": {
+        "name": "Area (raw)"
+      },
+      "ac_wind_radar": {
+        "name": "Wind radar (raw)"
+      },
+      "ice_making_mode": {
+        "name": "Ice making mode",
+        "state": {
+          "normal": "Normal",
+          "quick": "Quick",
+          "off": "Off",
+          "other": "Other"
+        }
+      },
+      "fridge_setting_raw": {
+        "name": "Fridge setting (raw)"
+      },
+      "freezer_setting_raw": {
+        "name": "Freezer setting (raw)"
+      },
+      "power_raw": {
+        "name": "Power (raw)"
+      },
+      "daily_energy_raw": {
+        "name": "Daily energy (raw)"
+      },
+      "fridge_timer_raw": {
+        "name": "Timer (raw)"
+      },
+      "menu_code": {
+        "name": "Menu code"
+      },
+      "recipe_number": {
+        "name": "Recipe number"
+      },
+      "process_number": {
+        "name": "Step number"
+      },
+      "cooking_time_1_raw": {
+        "name": "Cooking time 1 (raw)"
+      },
+      "cooking_time_2_raw": {
+        "name": "Cooking time 2 (raw)"
+      },
+      "temp_or_power_1_raw": {
+        "name": "Temperature or power 1 (raw)"
+      },
+      "temp_or_power_2_raw": {
+        "name": "Temperature or power 2 (raw)"
+      },
+      "cooking_strength_raw": {
+        "name": "Cooking strength (raw)"
+      },
+      "screen_setting_raw": {
+        "name": "Screen setting (raw)"
+      },
+      "new_menu_announcement_raw": {
+        "name": "New menu announcement (raw)"
+      },
+      "finish_adjustment_memory_raw": {
+        "name": "Finish adjustment memory (raw)"
+      },
+      "screen_type_raw": {
+        "name": "Screen type (raw)"
+      },
+      "screen_level_raw": {
+        "name": "Screen level (raw)"
+      },
+      "lcd_brightness_raw": {
+        "name": "Display brightness (raw)"
+      },
+      "screen_background_raw": {
+        "name": "Screen background (raw)"
+      },
+      "recipe_code": {
+        "name": "Recipe code"
+      },
+      "rice_brand_raw": {
+        "name": "Rice variety (raw)"
+      },
+      "cooking_time_setting_raw": {
+        "name": "Cooking time setting (raw)"
+      },
+      "cooking_temperature_setting_raw": {
+        "name": "Cooking temperature setting (raw)"
+      },
+      "cooking_method_raw": {
+        "name": "Cooking method (raw)"
+      },
+      "rice_hardness_raw": {
+        "name": "Rice hardness (raw)"
+      },
+      "water_hardness_input": {
+        "name": "Water hardness input",
+        "state": {
+          "level": "Level",
+          "value": "Value"
+        }
+      },
+      "water_hardness_raw": {
+        "name": "Water hardness (raw)"
+      },
+      "soak_time_raw": {
+        "name": "Soak time (raw)"
+      },
+      "pump_time_correction_1_raw": {
+        "name": "Pump time correction 1 (raw)"
+      },
+      "pump_time_correction_2_raw": {
+        "name": "Pump time correction 2 (raw)"
+      },
+      "process_time_correction_1_raw": {
+        "name": "Process time correction 1 (raw)"
+      },
+      "process_time_correction_2_raw": {
+        "name": "Process time correction 2 (raw)"
+      },
+      "additional_correction_1_raw": {
+        "name": "Additional correction 1 (raw)"
+      },
+      "additional_correction_2_raw": {
+        "name": "Additional correction 2 (raw)"
+      },
+      "device_clock": {
+        "name": "Device clock"
       }
     },
     "binary_sensor": {
@@ -254,6 +644,303 @@
       },
       "keep_warm_exceeded": {
         "name": "Kept warm too long"
+      },
+      "ufb": {
+        "name": "Ultra-fine bubbles"
+      },
+      "child_lock": {
+        "name": "Child lock"
+      },
+      "tub_auto_clean": {
+        "name": "Auto tub clean"
+      },
+      "buzzer": {
+        "name": "Buzzer"
+      },
+      "rinse_mode": {
+        "name": "Rinse mode"
+      },
+      "low_noise": {
+        "name": "Low noise"
+      },
+      "energy_saving": {
+        "name": "Energy saving"
+      },
+      "hot_water_fifteen": {
+        "name": "15-minute hot water"
+      },
+      "fungus_protect": {
+        "name": "Mould protection setting"
+      },
+      "drain_bubble_protect": {
+        "name": "Drain foam protection"
+      },
+      "tub_hot": {
+        "name": "Tub hot"
+      },
+      "water_hot": {
+        "name": "Water hot"
+      },
+      "water_in_tub": {
+        "name": "Water in tub"
+      },
+      "over_capacity": {
+        "name": "Over capacity"
+      },
+      "drain_filter_care": {
+        "name": "Drain filter care"
+      },
+      "detergent_auto": {
+        "name": "Auto detergent dosing"
+      },
+      "softener_auto": {
+        "name": "Auto softener dosing"
+      },
+      "moisturized_fine_finish": {
+        "name": "Moisturised finish"
+      },
+      "rinse_once": {
+        "name": "Single rinse"
+      },
+      "eco": {
+        "name": "Eco"
+      },
+      "on_timer": {
+        "name": "On timer"
+      },
+      "off_timer": {
+        "name": "Off timer"
+      },
+      "ac_purifier": {
+        "name": "Purifier"
+      },
+      "ac_dry_clean": {
+        "name": "Internal drying"
+      },
+      "ac_cool_hot_sense": {
+        "name": "Cool/heat sensing"
+      },
+      "ac_clean_manual": {
+        "name": "Manual cleaning"
+      },
+      "ac_clean_auto": {
+        "name": "Auto cleaning"
+      },
+      "ac_ai_study": {
+        "name": "AI learning"
+      },
+      "ac_high_temp_monitor": {
+        "name": "High temperature monitor"
+      },
+      "ac_filter_full": {
+        "name": "Filter full"
+      },
+      "ac_circle_fan": {
+        "name": "Circulation fan"
+      },
+      "ac_eco_power_saving": {
+        "name": "Eco power saving"
+      },
+      "ac_energy_save": {
+        "name": "Energy save"
+      },
+      "ac_comfort_airflow": {
+        "name": "Comfort airflow"
+      },
+      "ac_dash_heating": {
+        "name": "Quick heating"
+      },
+      "ac_timer_daily": {
+        "name": "Daily timer"
+      },
+      "ac_timer_remote": {
+        "name": "Remote timer"
+      },
+      "ac_quick_mode": {
+        "name": "Quick mode"
+      },
+      "ac_air_monitor": {
+        "name": "Air monitor"
+      },
+      "ac_radar": {
+        "name": "Radar"
+      },
+      "ac_defrost": {
+        "name": "Defrosting"
+      },
+      "ac_way_out": {
+        "name": "Away mode"
+      },
+      "ac_air_clean_status": {
+        "name": "Air cleaning running"
+      },
+      "ac_air_clean": {
+        "name": "Air cleaning"
+      },
+      "ac_uvc": {
+        "name": "UV-C"
+      },
+      "ac_weak_cool": {
+        "name": "Gentle cooling"
+      },
+      "ac_high_temperature_wind": {
+        "name": "High temperature airflow"
+      },
+      "ac_manual_defrost": {
+        "name": "Manual defrost"
+      },
+      "ac_preheat_setting": {
+        "name": "Preheat setting"
+      },
+      "ac_preheat_working": {
+        "name": "Preheating"
+      },
+      "ac_swing_louver_remove": {
+        "name": "Louvre removed"
+      },
+      "ac_ai_eco": {
+        "name": "AI eco"
+      },
+      "ac_radar_area_a1": {
+        "name": "Radar area A1"
+      },
+      "ac_radar_area_a2": {
+        "name": "Radar area A2"
+      },
+      "ac_radar_area_a3": {
+        "name": "Radar area A3"
+      },
+      "ac_radar_area_b1": {
+        "name": "Radar area B1"
+      },
+      "ac_radar_area_b2": {
+        "name": "Radar area B2"
+      },
+      "ac_radar_area_b3": {
+        "name": "Radar area B3"
+      },
+      "ac_radar_area_c1": {
+        "name": "Radar area C1"
+      },
+      "ac_radar_area_c2": {
+        "name": "Radar area C2"
+      },
+      "ac_radar_area_c3": {
+        "name": "Radar area C3"
+      },
+      "fridge_power_saving": {
+        "name": "Power saving"
+      },
+      "fridge_power_saving_out": {
+        "name": "Away power saving"
+      },
+      "fridge_power_low_temp": {
+        "name": "Low temperature mode"
+      },
+      "fridge_vegetable_sterilization": {
+        "name": "Vegetable sterilisation"
+      },
+      "fridge_power_saving_auto": {
+        "name": "Auto power saving"
+      },
+      "fridge_uv_blue_led": {
+        "name": "UV blue LED"
+      },
+      "fridge_power_saving_auto_plus": {
+        "name": "Auto power saving plus"
+      },
+      "fridge_low_power_cooling": {
+        "name": "Low power cooling"
+      },
+      "fridge_lock": {
+        "name": "Control lock"
+      },
+      "fridge_auto_open_door": {
+        "name": "Auto door opening"
+      },
+      "fridge_demo_mode": {
+        "name": "Demo mode"
+      },
+      "fridge_force_defrost": {
+        "name": "Forced defrost"
+      },
+      "fridge_ice_tray_cleaning": {
+        "name": "Ice tray cleaning"
+      },
+      "fridge_setting_initialization": {
+        "name": "Settings reset"
+      },
+      "fridge_defrost_moisture": {
+        "name": "Moisture mode"
+      },
+      "fridge_defrost_precool": {
+        "name": "Pre-cooling"
+      },
+      "fridge_defrosting": {
+        "name": "Defrosting"
+      },
+      "oven_caution_high_temperature": {
+        "name": "Hot inside"
+      },
+      "oven_caution_cooling": {
+        "name": "Cooling down"
+      },
+      "oven_paused": {
+        "name": "Paused"
+      },
+      "oven_display_ready": {
+        "name": "Display ready"
+      },
+      "oven_demo": {
+        "name": "Demo mode"
+      },
+      "oven_recipe_ready": {
+        "name": "Ready to receive recipe"
+      },
+      "oven_setting_high_temperature": {
+        "name": "High temperature setting"
+      },
+      "oven_cooking_high_temperature": {
+        "name": "High temperature cooking"
+      },
+      "oven_ferment_high_temperature": {
+        "name": "Ferment, thaw or bakery high temperature"
+      },
+      "oven_low_temp_steam_high_temperature": {
+        "name": "Low-temperature steam high temperature"
+      },
+      "oven_remaining_time_shown": {
+        "name": "Remaining time shown"
+      },
+      "oven_finish_change": {
+        "name": "Finish adjustable while cooking"
+      },
+      "oven_remaining_time_finish_change": {
+        "name": "Remaining time adjustable"
+      },
+      "oven_temperature_finish_change": {
+        "name": "Temperature adjustable"
+      },
+      "oven_operation_sound": {
+        "name": "Key sound"
+      },
+      "oven_completion_sound": {
+        "name": "Completion sound"
+      },
+      "oven_alarm_sound": {
+        "name": "Alarm sound"
+      },
+      "oven_light_door_open": {
+        "name": "Light when door opens"
+      },
+      "oven_light_preheating": {
+        "name": "Light while preheating"
+      },
+      "oven_light_cooking": {
+        "name": "Light while cooking"
+      },
+      "accepts_commands": {
+        "name": "Accepts app commands"
       }
     }
   },
