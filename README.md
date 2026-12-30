@@ -1,5 +1,19 @@
 # Toshiba IoLIFE for Home Assistant (read-only by default)
 
+> [!WARNING]
+> **This is the `experimental-control` branch.** It contains control commands for every
+> appliance type, and **none of them has been tested on real hardware** apart from the air
+> conditioner basics. They can change settings, start or stop cycles, and (with the separate
+> heating option) start heating. Use the [main release](https://github.com/Greatdane/ha-toshiba-iolife)
+> unless you want to help test.
+>
+> To test: download this branch as a ZIP (**Code → Download ZIP**), copy
+> `custom_components/toshiba_iolife` into your Home Assistant `config/custom_components/`
+> (replacing the release), restart, and turn on control in the options. Stay with the appliance,
+> start with harmless settings, and report each result with the
+> [control test result](https://github.com/Greatdane/ha-toshiba-iolife/issues/new?template=control-test.yml)
+> form. Verified commands move to the main release. To go back, reinstall the main release.
+
 Unofficial custom integration that reads Toshiba Lifestyle **IoLIFE** appliances (Japan)
 through the IoLIFE cloud. Use it when the built-in Midea / Toshiba Lifestyle integration fails
 with *"Could not get a valid token and key from the cloud"*
