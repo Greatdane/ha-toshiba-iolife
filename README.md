@@ -236,15 +236,8 @@ beeps on every command (also seen by meitetu).
 
 ## Install
 
-**With HACS (recommended):**
-
-1. In HACS, open the ⋮ menu → **Custom repositories**, add
-   `https://github.com/Greatdane/ha-toshiba-iolife` with type **Integration**.
-2. Search HACS for **Toshiba IoLIFE**, download it, and restart Home Assistant.
-
-**Manually:** copy `custom_components/toshiba_iolife` from the
-[latest release](https://github.com/Greatdane/ha-toshiba-iolife/releases/latest) into your Home
-Assistant `config/custom_components/`, then restart Home Assistant.
+**This branch is installed manually** (HACS installs the main release, not this branch): see
+the instructions in the warning at the top of this page.
 
 Home Assistant 2025.6 or later is needed (2026.3 or later to show the integration's icon).
 
