@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .common import Command, byte, hour_minute, u16le
+from .common import byte, hour_minute, u16le
 
 STATE = {1: "stop", 2: "error", 3: "reserved", 4: "soak", 5: "rice_cooking", 6: "steam",
          7: "keep_warm", 8: "heat_cleaning", 10: "cooking", 12: "auto_cooking", 19: "reserved_app"}
@@ -104,40 +104,3 @@ def decode(body: bytes) -> RiceCookerStatus:
         accepts_commands=bool(body[25] & 0x80) if len(body) > 25 else None,
         body=bytes(body),
     )
-
-
-# --- Control (opt-in, untested) ---------------------------------------------------------------
-# From the app's newest rice cooker decoder: a 32-byte body. Byte 1 is the "set mode": 0x01 rice
-# variety / cooking settings, 0x02 history, 0x11 water hardness, 0x21 timer end time. Bytes
-# 2-3 are 0x0000 and every other byte is "no change" unless the set mode uses it.
-
-CONTROL_LEN = 32
-SET_WATER_HARDNESS, SET_END_TIME = 0x11, 0x21
-
-
-def _base(set_mode: int) -> bytearray:
-    b = bytearray([0xFF] * CONTROL_LEN)
-    b[0], b[1], b[2], b[3] = 0x00, set_mode, 0x00, 0x00
-    return b
-
-
-def _to_bcd(value: int) -> int:
-    return (value // 10) << 4 | value % 10
-
-
-def set_water_hardness_level(level: int) -> Command:
-    """Water hardness as a level (byte 8, bit 7 clear); byte 9 unused."""
-    if not 0 <= level <= 0x7E:
-        raise ValueError("out of range")
-    b = _base(SET_WATER_HARDNESS)
-    b[8] = level
-    return Command(0xEA, bytes(b), f"set water hardness level {level}")
-
-
-def set_end_time(hour: int, minute: int) -> Command:
-    """Timer: finish cooking at hour:minute (BCD in bytes 15 / 14). HEATING: schedules cooking."""
-    if not (0 <= hour <= 23 and 0 <= minute <= 59):
-        raise ValueError("invalid time")
-    b = _base(SET_END_TIME)
-    b[14], b[15] = _to_bcd(minute), _to_bcd(hour)
-    return Command(0xEA, bytes(b), f"set cooking end time {hour:02d}:{minute:02d}", heating=True)

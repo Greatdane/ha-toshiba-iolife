@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .common import Command, u16be, u16le
+from .common import u16be, u16le
 
 # Cooking state, b[19] bits 2-4. 0 has no name in the app; I call it idle.
 STATE = {0: "idle", 1: "finished", 3: "error", 4: "cooking", 5: "cooking", 7: "process_finished"}
@@ -108,59 +108,3 @@ def decode(body: bytes) -> OvenStatus:
         flags={k: bool(body[i] & m) if i < len(body) else None for k, (i, m) in FLAGS.items()},
         body=bytes(body),
     )
-
-
-# --- Control (opt-in, untested) ---------------------------------------------------------------
-# From the app's newest oven decoder: a 28-byte body, 0xFF = "no change". Bytes 1-13 carry a
-# cooking program (recipe, step, menu code, then times and temperatures / power for manual
-# menus, or a strength for the others); byte 14 carries three display settings. A body with
-# bytes 1-13 left at 0xFF sends no program, only the settings.
-
-CONTROL_LEN = 28
-# Display settings in byte 14: name -> (shift, max).
-SETTINGS: dict[str, tuple[int, int]] = {
-    "screen_setting": (0, 0x0F), "new_menu_announcement": (4, 0x03), "finish_adjustment_memory": (6, 0x03),
-}
-
-
-def _byte14(status: OvenStatus, **changes: int) -> int:
-    values = {"screen_setting": status.screen_setting, "new_menu_announcement": status.new_menu_announcement,
-              "finish_adjustment_memory": status.finish_adjustment_memory, **changes}
-    out = 0
-    for name, (shift, top) in SETTINGS.items():
-        if not 0 <= values[name] <= top:
-            raise ValueError(f"{name} out of range")
-        out |= values[name] << shift
-    return out
-
-
-def set_setting(status: OvenStatus, name: str, value: int) -> Command:
-    b = bytearray([0xFF] * CONTROL_LEN)
-    b[0] = 0x00
-    b[14] = _byte14(status, **{name: value})
-    return Command(0xBF, bytes(b), f"set {name} {value}")
-
-
-def _u16(value: int) -> bytes:
-    if not 0 <= value <= 0xFFFE:
-        raise ValueError("out of range")
-    return value.to_bytes(2, "big")
-
-
-def cooking_program(status: OvenStatus, *, menu_code: int, recipe_number: int = 0, process_number: int = 0,
-                    cooking_time: int = 0, temp_or_power: int = 0, cooking_strength: int = 0) -> Command:
-    """Send a cooking program. HEATING: the app sends this to set up cooking on the oven."""
-    if menu_code in (0x0000, 0xFFFF) or not 0 <= process_number <= 0xFE:
-        raise ValueError("invalid menu code or step")
-    b = bytearray([0xFF] * CONTROL_LEN)
-    b[0] = 0x00
-    b[1:3] = _u16(recipe_number)
-    b[3] = process_number
-    b[4:6] = _u16(menu_code)
-    if menu_code in MANUAL_MENUS:
-        # Second stage left at zero.
-        b[6:14] = _u16(cooking_time) + bytes(2) + _u16(temp_or_power) + bytes(2)
-    else:
-        b[6:14] = _u16(cooking_strength) + bytes(6)
-    b[14] = _byte14(status)
-    return Command(0xBF, bytes(b), f"cooking program menu 0x{menu_code:04X}", heating=True)

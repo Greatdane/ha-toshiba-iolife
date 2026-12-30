@@ -48,7 +48,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IoLifeConfigEntry,
     if not c.control_enabled:
         return
     async_add_entities(IoLifeClimate(c, aid, key) for aid, kind in c.types.items()
-                       for key in descriptions(kind.key, Platform.CLIMATE, c.heating_enabled))
+                       for key in descriptions(kind.key, Platform.CLIMATE))
 
 
 class IoLifeClimate(IoLifeControlEntity, ClimateEntity):

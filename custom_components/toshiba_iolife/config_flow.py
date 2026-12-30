@@ -13,11 +13,17 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .api import IoLifeAuthError, IoLifeClient, IoLifeError
 from .const import (
-    CONF_ALLOW_HEATING,
     CONF_CAPTURE,
     CONF_CONTROL_MODE,
     CONTROL_MODES,
@@ -25,7 +31,6 @@ from .const import (
     MODE_ALLOW_CONTROL,
     MODE_READ_ONLY,
     control_allowed,
-    heating_allowed,
 )
 from .decoders import lookup
 
@@ -38,7 +43,10 @@ def _mask(email: str) -> str:
     return f"{name[:1]}***@{domain}" if domain else f"{email[:1]}***"
 
 
-SCHEMA = vol.Schema({vol.Required(CONF_EMAIL): str, vol.Required(CONF_PASSWORD): str})
+_EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="username"))
+_PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password"))
+SCHEMA = vol.Schema({vol.Required(CONF_EMAIL): _EMAIL, vol.Required(CONF_PASSWORD): _PASSWORD})
+REAUTH_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): _PASSWORD})
 
 
 class IoLifeConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -89,7 +97,7 @@ class IoLifeConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(
                     entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]})
         return self.async_show_form(step_id="reauth_confirm",
-                                    data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+                                    data_schema=REAUTH_SCHEMA,
                                     description_placeholders={"email": entry.data[CONF_EMAIL]},
                                     errors=errors)
 
@@ -99,10 +107,10 @@ _CONFIRM_SCHEMA = vol.Schema({vol.Required(CONF_CONFIRM, default=False): bool})
 
 
 class IoLifeOptionsFlow(OptionsFlow):
-    """Options: capture file, control mode (default read-only) and heating commands.
+    """Options: capture file and control mode (default read-only).
 
-    Turning control on, and turning heating on, each need a separate confirmation step with an
-    "I understand" checkbox. Without it the setting stays off.
+    Turning control on needs a separate confirmation step with an "I understand" checkbox.
+    Without it the integration stays read-only.
     """
 
     def __init__(self) -> None:
@@ -110,41 +118,25 @@ class IoLifeOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         options = self.config_entry.options
-        was_control, was_heating = control_allowed(options), heating_allowed(options)
+        was_control = control_allowed(options)
         if user_input is not None:
             control = user_input.get(CONF_CONTROL_MODE) == MODE_ALLOW_CONTROL
-            # Heating can only be chosen once control is on (the field is hidden otherwise).
-            heating = control and was_control and user_input.get(CONF_ALLOW_HEATING) is True
+            # Saving replaces all options, so an "allow_heating" key left by 0.4.x is dropped here.
             self._pending = {CONF_CAPTURE: user_input[CONF_CAPTURE],
-                             CONF_CONTROL_MODE: MODE_ALLOW_CONTROL if control else MODE_READ_ONLY,
-                             CONF_ALLOW_HEATING: heating}
+                             CONF_CONTROL_MODE: MODE_ALLOW_CONTROL if control else MODE_READ_ONLY}
             if control and not was_control:
-                self._pending[CONF_ALLOW_HEATING] = False
                 return await self.async_step_confirm_control()
-            if heating and not was_heating:
-                return await self.async_step_confirm_heating()
             return self.async_create_entry(data=self._pending)
-        fields: dict[Any, Any] = {
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
             vol.Required(CONF_CAPTURE, default=options.get(CONF_CAPTURE, True)): bool,
             vol.Required(CONF_CONTROL_MODE, default=MODE_ALLOW_CONTROL if was_control else MODE_READ_ONLY):
                 SelectSelector(SelectSelectorConfig(options=CONTROL_MODES, translation_key=CONF_CONTROL_MODE,
                                                     mode=SelectSelectorMode.LIST)),
-        }
-        if was_control:
-            fields[vol.Required(CONF_ALLOW_HEATING, default=was_heating)] = bool
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))
+        }))
 
     async def async_step_confirm_control(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is None:
             return self.async_show_form(step_id="confirm_control", data_schema=_CONFIRM_SCHEMA)
         if user_input.get(CONF_CONFIRM) is not True:
             self._pending[CONF_CONTROL_MODE] = MODE_READ_ONLY
-            self._pending[CONF_ALLOW_HEATING] = False
-        return self.async_create_entry(data=self._pending)
-
-    async def async_step_confirm_heating(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is None:
-            return self.async_show_form(step_id="confirm_heating", data_schema=_CONFIRM_SCHEMA)
-        if user_input.get(CONF_CONFIRM) is not True:
-            self._pending[CONF_ALLOW_HEATING] = False
         return self.async_create_entry(data=self._pending)

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Toshiba IoLIFE",
-        "description": "Sign in with an IoLIFE account that has your appliances. IoLIFE allows one session per account, so this logs the IoLIFE app out of the same account. Use a second household account if you can. By default this integration only reads status. Control can be turned on later under Configure; it is untested and off by default.",
+        "description": "Sign in with an IoLIFE account that has your appliances. IoLIFE allows one session per account, so this logs the IoLIFE app out of the same account. Use a second household account if you can. By default this integration only reads status. Air conditioner control can be turned on later under Configure; it is off by default.",
         "data": {
           "email": "Email",
           "password": "Password"
@@ -943,35 +943,6 @@
         "name": "Accepts app commands"
       }
     },
-    "button": {
-      "washer_start": {
-        "name": "Start cycle"
-      },
-      "washer_pause": {
-        "name": "Pause cycle"
-      },
-      "washer_cancel_timer": {
-        "name": "Cancel timer"
-      },
-      "washer_finish": {
-        "name": "Finish cycle"
-      },
-      "ac_filter_reset": {
-        "name": "Reset filter timer"
-      },
-      "fridge_reset_settings": {
-        "name": "Reset settings"
-      },
-      "oven_send_program": {
-        "name": "Send cooking program (heating)"
-      },
-      "sensor_sync_clock": {
-        "name": "Set clock to Home Assistant time"
-      },
-      "sensor_take_photo": {
-        "name": "Take photo"
-      }
-    },
     "climate": {
       "air_conditioner": {
         "name": "Air conditioner",
@@ -984,303 +955,12 @@
         }
       }
     },
-    "number": {
-      "washer_dry_finish_adjust": {
-        "name": "Dry finish adjustment setting (raw)"
-      },
-      "washer_spin_rotate_adjust": {
-        "name": "Spin speed adjustment setting (raw)"
-      },
-      "ac_target_humidity": {
-        "name": "Target humidity setting"
-      },
-      "oven_screen_setting": {
-        "name": "Screen setting (raw)"
-      },
-      "oven_new_menu_announcement": {
-        "name": "New menu announcement setting (raw)"
-      },
-      "oven_finish_adjustment_memory": {
-        "name": "Finish adjustment memory setting (raw)"
-      },
-      "oven_program_menu_code": {
-        "name": "Cooking program: menu code"
-      },
-      "oven_program_recipe_number": {
-        "name": "Cooking program: recipe number"
-      },
-      "oven_program_cooking_time": {
-        "name": "Cooking program: cooking time (raw)"
-      },
-      "oven_program_temp_or_power": {
-        "name": "Cooking program: temperature or power (raw)"
-      },
-      "oven_program_cooking_strength": {
-        "name": "Cooking program: strength (raw)"
-      },
-      "rice_water_hardness_level": {
-        "name": "Water hardness level setting (raw)"
-      }
-    },
-    "select": {
-      "washer_mode": {
-        "name": "Mode setting",
-        "state": {
-          "wash_dry": "Wash and dry",
-          "wash": "Wash",
-          "dry": "Dry",
-          "clean_care": "Clean care",
-          "care": "Care"
-        }
-      },
-      "washer_course": {
-        "name": "Course setting",
-        "state": {
-          "standard": "Standard",
-          "tub_clean": "Tub clean",
-          "fast": "Fast",
-          "careful": "Careful",
-          "sixty_wash": "60 wash",
-          "blanket": "Blanket",
-          "delicate": "Delicate",
-          "tub_clean_dry": "Tub clean (dry)",
-          "memory": "Memory",
-          "sterilization": "Sterilisation",
-          "mute": "Quiet",
-          "soft": "Soft",
-          "delicate_dryer": "Delicate dry",
-          "soak": "Soak",
-          "odor_eliminating": "Odour eliminating",
-          "empty": "Empty",
-          "degerm": "Degerm",
-          "auto_care": "Auto care",
-          "auto_twice_wash": "Auto twice wash",
-          "prewash_plus": "Prewash plus",
-          "uv_wash_and_dry": "UV wash and dry",
-          "uv_dry_with_rotation": "UV dry with rotation",
-          "uv_dry_without_rotation": "UV dry without rotation",
-          "forty_five_wash": "45 wash",
-          "fragrant_and_delicate": "Fragrant and delicate",
-          "tick_extermination": "Tick extermination",
-          "pollen": "Pollen",
-          "app_course_1": "App course 1",
-          "app_course_2": "App course 2",
-          "app_course_3": "App course 3",
-          "app_course": "App course",
-          "uv_wash": "UV wash",
-          "uv_without_rotation": "UV without rotation",
-          "uv_with_rotation": "UV with rotation",
-          "uv_deodorize_without_rotation": "UV deodorise without rotation",
-          "uv_deodorize_with_rotation": "UV deodorise with rotation",
-          "sixty_tub_clean": "60 tub clean",
-          "hot_wash": "Hot wash",
-          "tub_clean_wash_dry": "Tub clean (wash and dry)",
-          "sanitization_dry": "Sanitisation dry",
-          "sanitization_deodorize": "Sanitisation deodorise",
-          "tub_clean_2": "Tub clean 2",
-          "tub_clean_tub_dry": "Tub clean and tub dry",
-          "tub_dry": "Tub dry",
-          "sports_wear_2": "Sportswear 2",
-          "wrinkle_reduction": "Wrinkle reduction",
-          "tub_wind_dry": "Tub air dry",
-          "indoor_dry": "Indoor drying",
-          "rinse_wait": "Rinse wait",
-          "sheets": "Sheets",
-          "lace_curtain": "Lace curtains",
-          "towel": "Towels",
-          "fleece": "Fleece",
-          "school_uniform": "School uniform",
-          "slacks_skirt": "Slacks and skirts",
-          "jeans": "Jeans",
-          "cap": "Caps",
-          "down_jacket": "Down jacket",
-          "bet_putt": "Bed pad",
-          "functional_underwear": "Functional underwear",
-          "reusable_bag": "Reusable bags",
-          "duvet": "Duvet",
-          "t_shirt_recovery": "T-shirt recovery",
-          "sports_wear": "Sportswear",
-          "light_dirt": "Light dirt",
-          "wash_thoroughly_and_rinse": "Thorough wash and rinse",
-          "quick_wash_and_dry": "Quick wash and dry",
-          "yellowing_off": "Yellowing removal",
-          "disinfection_clothing": "Clothing disinfection",
-          "keep_water_temperature": "Keep water temperature",
-          "prewash": "Prewash",
-          "soak_2": "Soak 2",
-          "fragrant_and_delicate_2": "Fragrant and delicate 2",
-          "super_concentrated_soak": "Super concentrated soak",
-          "no_rinse_and_delicate": "No rinse, delicate",
-          "t_shirt_recovery_pro": "T-shirt recovery pro",
-          "customize": "Custom"
-        }
-      },
-      "washer_default_dry": {
-        "name": "Default drying setting",
-        "state": {
-          "energy_saving": "Energy saving",
-          "speed": "Speed",
-          "power_saving": "Power saving"
-        }
-      },
-      "fridge_cooling_mode": {
-        "name": "Cooling mode setting",
-        "state": {
-          "normal": "Normal",
-          "quick_freezing": "Quick freezing",
-          "vegetables": "Vegetables",
-          "vegetables_drying": "Vegetable drying",
-          "chilled": "Chilled",
-          "thawing": "Thawing",
-          "rough_heat_removal": "Hot food cooling",
-          "cool_cooking": "Cool cooking",
-          "timer": "Timer",
-          "frozen_rice": "Frozen rice"
-        }
-      },
-      "fridge_ice_making_mode": {
-        "name": "Ice making mode setting",
-        "state": {
-          "normal": "Normal",
-          "quick": "Quick",
-          "off": "Off"
-        }
-      }
-    },
     "switch": {
-      "washer_ufb": {
-        "name": "Ultra-fine bubbles"
-      },
-      "washer_child_lock": {
-        "name": "Child lock"
-      },
-      "washer_tub_auto_clean": {
-        "name": "Auto tub clean"
-      },
-      "washer_buzzer": {
-        "name": "Buzzer"
-      },
-      "washer_rinse_mode": {
-        "name": "Rinse mode"
-      },
-      "washer_low_noise": {
-        "name": "Low noise"
-      },
-      "washer_energy_saving": {
-        "name": "Energy saving"
-      },
-      "washer_hot_water_fifteen": {
-        "name": "15-minute hot water"
-      },
-      "washer_fungus_protect": {
-        "name": "Mould protection"
-      },
-      "washer_drain_bubble_protect": {
-        "name": "Drain foam protection"
-      },
-      "washer_detergent_auto": {
-        "name": "Auto detergent dosing"
-      },
-      "washer_softener_auto": {
-        "name": "Auto softener dosing"
-      },
-      "washer_moisturized_fine_finish": {
-        "name": "Moisturised finish"
-      },
-      "washer_rinse_once": {
-        "name": "Single rinse"
-      },
       "ac_eco": {
         "name": "Eco"
       },
       "ac_purifier": {
         "name": "Purifier"
-      },
-      "ac_dry_clean": {
-        "name": "Internal drying"
-      },
-      "ac_ai_study": {
-        "name": "AI learning"
-      },
-      "ac_energy_save": {
-        "name": "Energy save"
-      },
-      "ac_comfort_airflow": {
-        "name": "Comfort airflow"
-      },
-      "ac_way_out": {
-        "name": "Away mode"
-      },
-      "ac_quick_mode": {
-        "name": "Quick mode"
-      },
-      "ac_circle_fan": {
-        "name": "Circulation fan"
-      },
-      "ac_eco_power_saving": {
-        "name": "Eco power saving"
-      },
-      "ac_weak_cool": {
-        "name": "Gentle cooling"
-      },
-      "ac_high_temperature_wind": {
-        "name": "High temperature airflow"
-      },
-      "ac_manual_defrost": {
-        "name": "Manual defrost"
-      },
-      "ac_ai_eco": {
-        "name": "AI eco"
-      },
-      "fridge_eco": {
-        "name": "Eco"
-      },
-      "fridge_power_saving": {
-        "name": "Power saving"
-      },
-      "fridge_power_saving_out": {
-        "name": "Away power saving"
-      },
-      "fridge_power_low_temp": {
-        "name": "Low temperature mode"
-      },
-      "fridge_vegetable_sterilization": {
-        "name": "Vegetable sterilisation"
-      },
-      "fridge_power_saving_auto": {
-        "name": "Auto power saving"
-      },
-      "fridge_uv_blue_led": {
-        "name": "UV blue LED"
-      },
-      "fridge_power_saving_auto_plus": {
-        "name": "Auto power saving plus"
-      },
-      "fridge_low_power_cooling": {
-        "name": "Low power cooling"
-      },
-      "fridge_lock": {
-        "name": "Control lock"
-      },
-      "fridge_auto_open_door": {
-        "name": "Auto door opening"
-      },
-      "fridge_demo_mode": {
-        "name": "Demo mode"
-      },
-      "fridge_force_defrost": {
-        "name": "Forced defrost"
-      },
-      "fridge_ice_tray_cleaning": {
-        "name": "Ice tray cleaning"
-      }
-    },
-    "time": {
-      "washer_timer_end": {
-        "name": "Timer end time"
-      },
-      "rice_cooking_end_time": {
-        "name": "Cooking end time (heating)"
       }
     }
   },
@@ -1290,27 +970,18 @@
         "title": "Toshiba IoLIFE options",
         "data": {
           "capture": "Record status changes to toshiba_iolife_capture.csv",
-          "control_mode": "Control mode",
-          "allow_heating": "Allow heating and cooking commands"
+          "control_mode": "Control mode"
         },
         "data_description": {
           "capture": "Saves the raw status each time it changes (times and status bytes only, no account details). Helps confirm untested appliance types. The file is included in Home Assistant backups.",
-          "control_mode": "Read-only (safe) only reads status. Allow control adds entities that send commands to your appliances. You will be asked to confirm.",
-          "allow_heating": "Adds the oven cooking program and the rice cooker timer, and allows starting or timing a washer cycle in any mode other than plain wash (the other modes can dry). You will be asked to confirm."
+          "control_mode": "Read-only (safe) only reads status. Allow control adds a climate entity and eco and purifier switches for air conditioners only. You will be asked to confirm."
         }
       },
       "confirm_control": {
         "title": "Allow control? Use with caution",
-        "description": "Control commands are written from the IoLIFE app's own decoders. I have not tested any of them on real hardware; only the air conditioner basics (power, mode, temperature, fan, swing, eco, purifier) were confirmed by another project on one model. A wrong command can change settings, start, pause or stop a cycle, lock controls, open doors on models that have auto-opening doors, or reset an appliance's settings. Every command is logged as a warning. Heating and cooking stay off until you allow them separately.\n\nTick the box to allow control. If you leave it empty, the integration stays read-only.",
+        "description": "Control covers only the air conditioner basics: power, mode, target temperature, fan, swing, eco and purifier. These commands were verified by another project (meitetu/Custom_Iolife_controller) on one model, a RAS-G221E8P. I have not tested them myself, and they are untested on other models: on yours a command may do nothing, do something unexpected, or be refused. No other appliance type can be controlled. Every command is logged as a warning.\n\nTick the box to allow control. If you leave it empty, the integration stays read-only.",
         "data": {
           "confirm": "I understand the risks and want to allow control"
-        }
-      },
-      "confirm_heating": {
-        "title": "Allow heating and cooking? Fire risk",
-        "description": "This allows commands that start or schedule heating: sending a cooking program to a microwave / steam oven, setting the rice cooker's cooking end time, and starting or timing a washer cycle in any mode other than plain wash (the other modes can dry). A heating appliance started remotely runs with nobody watching it. An empty or wrongly loaded oven, a forgotten item inside, or lint in a dryer can cause a fire. These commands are untested and I could not find a remote stop for the oven or the rice cooker.\n\nOnly allow this if you will check the appliance in person every time. Tick the box to allow heating commands. If you leave it empty, they stay off.",
-        "data": {
-          "confirm": "I understand the fire risk and want to allow heating commands"
         }
       }
     }
@@ -1319,7 +990,7 @@
     "control_mode": {
       "options": {
         "read_only": "Read-only (safe)",
-        "allow_control": "Allow control (use with caution: can change appliance status and settings)"
+        "allow_control": "Allow control (use with caution: air conditioner only, can change its settings)"
       }
     }
   }

@@ -32,5 +32,5 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: IoLifeC
             "index": n,
         })
     return {"entry": async_redact_data(dict(entry.data), TO_REDACT),
-            "control": {"control_enabled": c.control_enabled, "heating_enabled": c.heating_enabled},
+            "control": {"control_enabled": c.control_enabled},
             "appliances": out}

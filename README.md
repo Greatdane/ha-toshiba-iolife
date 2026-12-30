@@ -13,6 +13,20 @@ cannot start, stop or change any appliance. Control is an opt-in option, off unl
 on and confirm it (see [Control](#control-opt-in-use-with-caution)). Upgrading from an older
 version keeps the integration read-only.
 
+> [!IMPORTANT]
+> **Help add control for more appliances.** This main release only includes control commands
+> confirmed on real hardware: so far, the air conditioner basics. Commands for washers,
+> refrigerators, ovens, rice cookers and the other air conditioner settings exist, but nobody
+> has tested them yet. They are on the
+> [`experimental-control`](https://github.com/Greatdane/ha-toshiba-iolife/tree/experimental-control)
+> branch, where they are opt-in behind the same confirmation steps.
+>
+> Each command moves to this main release once an owner has tested it on their appliance and
+> reported the result (model, firmware and what happened) with the
+> [**control test result**](https://github.com/Greatdane/ha-toshiba-iolife/issues/new?template=control-test.yml)
+> form. Results where a command did nothing are just as useful. Please test with the appliance
+> in view, start with harmless settings, and never test heating or cooking while you are away.
+
 ## Tested vs experimental
 
 **Only the 0xDB drum washer-dryer (TW-127XP4L) has been tested, because it is the only
@@ -155,70 +169,36 @@ Polling sends only each type's base status query.
 
 ## Control (opt-in, use with caution)
 
-**I have not tested any control command on real hardware.** The commands are written from the
-IoLIFE app's own decoders. Only the air conditioner basics (power, mode, target temperature, fan,
-swing, eco, purifier) were confirmed, by
-[meitetu/Custom_Iolife_controller](https://github.com/meitetu/Custom_Iolife_controller) on one
-RAS-G221E8P; this integration sends the same frames. Everything else may do nothing, do
-something unexpected, or be refused by your model.
+Control is limited to the **air conditioner (0xAC)** and to the writes that
+[meitetu/Custom_Iolife_controller](https://github.com/meitetu/Custom_Iolife_controller) verified
+on one RAS-G221E8P: power, HVAC mode, target temperature, fan, swing, eco and purifier. This
+integration sends the same frames. **I have not tested them myself**, and they are untested on
+other models: on yours a command may do nothing, do something unexpected, or be refused. No
+other appliance type can be controlled: the integration cannot build a control frame for one.
 
 ### How to turn it on
 
-**Settings → Devices & services → Toshiba IoLIFE → Configure**:
-
-1. **Control mode**: *Read-only (safe)* (the default) or *Allow control (use with caution)*.
-   Choosing *Allow control* opens a confirmation step that explains the risks; you must tick
-   *I understand*. If you do not, the integration stays read-only.
-2. **Allow heating and cooking commands**: only shown once control is on, off by default, and
-   behind its own confirmation step with a fire-risk warning. It covers sending a cooking
-   program to the microwave / steam oven, setting the rice cooker's cooking end time, and
-   starting or timing a washer cycle in any mode other than plain wash (wash and dry and dry
-   do dry, and I treat the care modes as drying too, because some of their courses dry).
+**Settings → Devices & services → Toshiba IoLIFE → Configure**, then set **Control mode** to
+*Allow control (use with caution)* (the default is *Read-only (safe)*). This opens a
+confirmation step that explains the risks; you must tick *I understand*. If you do not, the
+integration stays read-only.
 
 The integration reloads after each change. Going back to read-only removes the control
 entities. Every command is logged as a warning (appliance name and command, no account details)
-and is followed by a status refresh. A command is refused when the appliance did not answer
-the last status query, because many commands repeat the current settings back to it. Control
-entities have an `untested_control: true` attribute.
-
-**Fire risk:** a heating appliance started remotely runs with nobody watching it. An empty or
-wrongly loaded oven, something left inside, or lint in a dryer can start a fire. I found no
-remote stop command for the oven or the rice cooker. Only allow heating if you will check the
-appliance in person every time.
-
-**Tip:** add `confirmation:` to dashboard buttons, so a stray tap does not send anything:
-
-```yaml
-type: button
-entity: button.washer_pause_cycle
-tap_action:
-  action: perform-action
-  perform_action: button.press
-  target:
-    entity_id: button.washer_pause_cycle
-  confirmation:
-    text: Pause the washer?
-```
+and is followed by a status refresh. A command is refused when the air conditioner did not
+answer the last status query. Control entities have an `untested_control: true` attribute.
 
 ### Control entities
 
-Settings that are rarely useful or raw are created **disabled**, like the sensors.
+| appliance | entities |
+|---|---|
+| Air conditioner (0xAC) | Climate: power, HVAC mode (auto, cool, dry, heat, fan only), target temperature (16–30 °C in 0.5 °C steps), fan (auto, high, medium, low, quiet), swing (off, vertical, horizontal, both). Switches: Eco, Purifier |
 
-| appliance | entities | needs heating option |
-|---|---|---|
-| Washers (0xDB, 0xDA) | Buttons: Start cycle, Pause cycle, Cancel timer, Finish cycle. Time: Timer end time. Selects: Mode setting, Course setting, Default drying setting. Switches: Child lock, Buzzer, Auto tub clean, Rinse mode, Low noise, Energy saving, 15-minute hot water, Ultra-fine bubbles, Mould protection, Drain foam protection, Auto detergent / softener dosing, Moisturised finish (0xDB) or Single rinse (0xDA). Numbers: Dry finish / Spin speed adjustment (raw) | Start cycle and Timer end time, unless the selected mode is Wash |
-| Air conditioner (0xAC) | Climate: power, HVAC mode (auto, cool, dry, heat, fan only), target temperature (16–30 °C in 0.5 °C steps), fan (auto, high, medium, low, quiet), swing (off, vertical, horizontal, both). Switches: Eco, Purifier, Internal drying, AI learning, Energy save, Comfort airflow, Away mode, Quick mode, Circulation fan, Eco power saving, Gentle cooling, High temperature airflow, Manual defrost, AI eco. Number: Target humidity setting. Button: Reset filter timer | no |
-| Refrigerator (0xCA) | Selects: Cooling mode setting, Ice making mode setting. Switches: Eco, Power saving, Away power saving, Low temperature mode, Vegetable sterilisation, Auto power saving (plus), UV blue LED, Low power cooling, Control lock, Auto door opening, Demo mode, Forced defrost, Ice tray cleaning. Button: Reset settings | no |
-| Microwave / steam oven (0xBF) | Numbers: Screen setting, New menu announcement, Finish adjustment memory (raw) | |
-| | Numbers (local, send nothing): Cooking program menu code, recipe number, cooking time, temperature or power, strength. Button: Send cooking program (heating) | **yes** |
-| Rice cooker (0xEA) | Number: Water hardness level setting (raw) | |
-| | Time: Cooking end time (heating) | **yes** |
-| Type 0x51 sensor | Buttons: Set clock to Home Assistant time, Take photo | no |
-
-Not offered: the fridge and freezer temperature settings (the app's tables give no scale, and a
-wrong value could spoil food), the rice cooker's full cooking settings, timers of the air
-conditioner, and anything the app sends that has no status to read back. The air conditioner
-beeps on every command (also seen by meitetu).
+Upgrading from 0.4.x removes the control entities that no longer exist (washer, refrigerator,
+oven, rice cooker and type 0x51 controls, and the other air conditioner switches, target
+humidity and filter reset); the air conditioner climate entity and the Eco and Purifier
+switches keep their entity IDs. The air conditioner beeps on every command (also seen by
+meitetu).
 
 ## Install
 
@@ -265,7 +245,8 @@ under **Settings → Devices & services → Toshiba IoLIFE → Configure**.
 Tests run against a fake cloud: the washer tests use real captured replies, the experimental
 types use synthetic replies built from the field tables. Decoders live in
 `custom_components/toshiba_iolife/decoders/` (one module per type, no Home Assistant imports);
-each also builds its control bodies. Frames are built only in `api.py`, and a control frame
-only by `IoLifeClient.send_control`, which raises unless the client was created with control
-enabled (and, for heating commands, heating enabled). Tests check that read-only mode sends
-nothing but status queries, and that with heating off no heating frame can be sent. Run them with `pip install -r requirements_test.txt && pytest`.
+only the air conditioner module also builds control bodies. Frames are built only in `api.py`,
+and a control frame only by `IoLifeClient.send_control`, which raises unless the client was
+created with control enabled, and for any type but the air conditioner. Tests check that
+read-only mode sends nothing but status queries, and that control mode sends only air
+conditioner frames. Run them with `pip install -r requirements_test.txt && pytest`.

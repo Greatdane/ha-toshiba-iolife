@@ -1,0 +1,90 @@
+name: Control command test result
+description: Report a control command you tried on your own appliance, so it can be added to the main release
+title: "[control test] <appliance type> <model>: <command>"
+labels: ["control-test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing! Only control commands that owners have confirmed on real hardware
+        are included in the main release. The untested ones are on the
+        [`experimental-control`](https://github.com/Greatdane/ha-toshiba-iolife/tree/experimental-control)
+        branch, and each result reported here can move a command to the main release.
+
+        **Please test safely:** stay next to the appliance while you test, start with harmless
+        settings (buzzer, child lock), and never test heating or cooking commands (oven, rice cooker,
+        drying) while you are away. You test at your own risk.
+
+        **Leave out personal details:** no email, password, appliance, home or user IDs, or serial
+        numbers. Anything you post here is public.
+  - type: dropdown
+    id: type
+    attributes:
+      label: Appliance type
+      options:
+        - 0xDB drum washer / washer-dryer
+        - 0xDA top-load washer
+        - 0xAC air conditioner
+        - 0xCA refrigerator
+        - 0xBF microwave / steam oven
+        - 0xEA rice cooker
+        - 0x51 sensor
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model number
+      placeholder: TW-127XP4L(W)
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware / module version
+      description: "`wifiVersion` and `pluginType` from the integration's diagnostics download (Settings → Devices & services → Toshiba IoLIFE → ⋮ → Download diagnostics)"
+      placeholder: "wifiVersion 0.1.2, pluginType 0xDB24"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Integration version or branch
+      placeholder: experimental-control at commit abc1234
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Commands tested and results
+      description: |
+        One line per command: the entity you used, the value you set, what the appliance was doing
+        beforehand, and what you saw happen on the appliance and in the IoLIFE app.
+        Commands that did nothing or did the wrong thing are just as useful.
+      placeholder: |
+        switch.washer_buzzer off, washer on and idle: beeps stopped, app showed buzzer off. Worked.
+        button.washer_start_cycle, standard course set, door closed: washer started washing. Worked.
+        switch.washer_child_lock on: nothing happened, error code stayed 0. Did not work.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Status data (optional, very helpful)
+      description: Rows from `config/toshiba_iolife_capture.csv` from just before to just after each command.
+      render: csv
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines (optional)
+      description: The WARNING lines starting with "Control command to", and any errors. Check them for personal details first.
+      render: text
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Confirmation
+      options:
+        - label: I tested this on my own appliance and stayed with it while testing.
+          required: true
+        - label: This contains no personal details, and it can be published under the repository's license.
+          required: true

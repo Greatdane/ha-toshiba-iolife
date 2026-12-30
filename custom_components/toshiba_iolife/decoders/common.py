@@ -1,4 +1,4 @@
-"""Helpers shared by the decoders and the control body builders. No Home Assistant imports."""
+"""Helpers shared by the decoders and the air conditioner control bodies. No Home Assistant imports."""
 
 from __future__ import annotations
 
@@ -36,19 +36,14 @@ def hour_minute(hour: int | None, minute: int | None) -> tuple[int | None, int |
     return hour, minute
 
 
-def bit(byte_value: int, mask: int, on: bool) -> int:
-    return (byte_value | mask) if on else (byte_value & ~mask & 0xFF)
-
-
 @dataclass(frozen=True)
 class Command:
     """One control body, ready to be sent as message type 0x0002 by api.IoLifeClient.
 
-    `description` is for the log (no IDs or credentials). `heating` marks commands that start
-    or schedule heating (cooking, drying); the client refuses them unless heating is allowed.
+    Only the air conditioner (ac.py) builds these. `description` is for the log (no IDs or
+    credentials).
     """
 
     device_type: int
     body: bytes
     description: str
-    heating: bool = False

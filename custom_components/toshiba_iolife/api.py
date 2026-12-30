@@ -5,7 +5,7 @@ This module has no Home Assistant imports so it can be reused elsewhere.
 
 READ-ONLY BY DEFAULT: status queries are message type 0x0003. Control frames (message type
 0x0002) are built only by IoLifeClient.send_control, which raises unless the client was created
-with allow_control=True; commands that start or schedule heating also need allow_heating=True.
+with allow_control=True, and only for the air conditioner (0xAC).
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ class IoLifeOffline(IoLifeError):
 
 
 class IoLifeControlDisabled(IoLifeError):
-    """A control command was refused locally: control (or heating) is not enabled."""
+    """A control command was refused locally: control is not enabled, or not for this type."""
 
 
 def _sha256(s: str) -> str:
@@ -112,28 +112,9 @@ def query_frame(device_type: int, body: bytes = b"\x00") -> bytes:
     return _frame(device_type, body, QUERY)
 
 
-def is_heating_command(device_type: int, body: bytes) -> bool:
-    """Independent check of a control body: does it start or schedule heating?
-
-    Used on top of the caller's own flag, so a mislabelled command is still refused when heating
-    is not allowed. Conservative: anything not known to be a pure setting counts as heating.
-    """
-    if device_type == 0xBF:
-        # Oven: a body that carries a cooking program (any of bytes 1-13 not "no change").
-        return len(body) < 14 or any(b != 0xFF for b in body[1:14])
-    if device_type == 0xEA:
-        # Rice cooker: only the water hardness setting (set mode 0x11) is not heating.
-        return len(body) < 2 or body[1] != 0x11
-    if device_type in (0xDB, 0xDA):
-        # Washer-dryer: byte 1 is the command, byte 2 the mode. Anything but the commands known not
-        # to start a cycle counts as a start, and only plain wash (mode 2) is known not to dry.
-        return len(body) < 3 or (body[1] not in _WASHER_NOT_A_START and body[2] != 0x02)
-    return False
-
-
-# Washer commands that do not start or schedule a cycle: none, pause, cancel timer, finish,
-# auto-dosing setting, and 0xFF ("no change").
-_WASHER_NOT_A_START = (0x00, 0x01, 0x03, 0x06, 0x07, 0xFF)
+# The only device type control frames may be sent to: the air conditioner, whose basic writes
+# were verified by meitetu/Custom_Iolife_controller on a RAS-G221E8P.
+CONTROL_TYPES = (0xAC,)
 
 
 _counter = itertools.count(1)
@@ -206,7 +187,7 @@ class IoLifeClient:
     """
 
     def __init__(self, http: aiohttp.ClientSession, email: str, password: str, *,
-                 allow_control: bool = False, allow_heating: bool = False) -> None:
+                 allow_control: bool = False) -> None:
         self._http = http
         self._email = email
         self._password = password
@@ -214,15 +195,10 @@ class IoLifeClient:
         self._key: str | None = None
         self._iv: str | None = None
         self._allow_control = bool(allow_control)
-        self._allow_heating = bool(allow_control and allow_heating)
 
     @property
     def allow_control(self) -> bool:
         return self._allow_control
-
-    @property
-    def allow_heating(self) -> bool:
-        return self._allow_heating
 
     @property
     def logged_in(self) -> bool:
@@ -330,18 +306,16 @@ class IoLifeClient:
             raise IoLifeError(f"unexpected reply frame {raw[40:].hex()[:400]}")
         return body
 
-    async def send_control(self, appliance_id: str, device_type: int, body: bytes, *,
-                           heating: bool = False) -> bytes | None:
+    async def send_control(self, appliance_id: str, device_type: int, body: bytes) -> bytes | None:
         """Send one control frame (message type 0x0002). Returns the acknowledgement body if any.
 
         Raises IoLifeControlDisabled unless the client was created with allow_control=True, and
-        for heating commands (flagged by the caller or by is_heating_command) unless it was also
-        created with allow_heating=True.
+        for any device type other than the air conditioner (CONTROL_TYPES).
         """
         if not self._allow_control:
             raise IoLifeControlDisabled("control is not enabled (read-only mode)")
-        if (heating or is_heating_command(device_type, body)) and not self._allow_heating:
-            raise IoLifeControlDisabled("heating commands are not enabled")
+        if device_type not in CONTROL_TYPES:
+            raise IoLifeControlDisabled("control is only supported for the air conditioner")
         self._require_login()
         # The cloud accepted the frame once _post returns; the acknowledgement itself is optional.
         raw = await self._send(appliance_id, _frame(device_type, body, CONTROL), need_reply=False)

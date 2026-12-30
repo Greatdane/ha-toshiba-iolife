@@ -258,7 +258,7 @@ def test_decoder_edge_cases() -> None:
 
 def test_only_status_queries_exist() -> None:
     """Read-only guard: frames are built only in api.py, and the only control frame is built in
-    IoLifeClient.send_control after its allow_control check."""
+    IoLifeClient.send_control after its allow_control and air-conditioner-only checks."""
     import ast
 
     for path in PKG.rglob("*.py"):
@@ -275,6 +275,13 @@ def test_only_status_queries_exist() -> None:
     first = control_builders[0].body[1]  # after the docstring
     assert isinstance(first, ast.If) and "_allow_control" in ast.unparse(first.test)
     assert isinstance(first.body[0], ast.Raise)
+    second = control_builders[0].body[2]  # then: air conditioner only
+    assert isinstance(second, ast.If) and "CONTROL_TYPES" in ast.unparse(second.test)
+    assert isinstance(second.body[0], ast.Raise) and api.CONTROL_TYPES == (0xAC,)
+    # Control bodies are built only by the air conditioner module.
+    for path in (PKG / "decoders").glob("*.py"):
+        builds = "Command(" in path.read_text(encoding="utf-8").replace("class Command(", "")
+        assert builds == (path.name == "ac.py"), path
     frame = api.query_frame(0xAC, ac.query_body())
     assert int.from_bytes(frame[14:16], "little") == 0x0003
 

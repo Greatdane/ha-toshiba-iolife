@@ -12,7 +12,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass, field
 
-from .common import Command, u16le
+from .common import u16le
 
 BATTERY = {0x01: "normal", 0x02: "low", 0x04: "replace", 0x08: "high", 0x10: "high_exception",
            0x20: "low_exception"}
@@ -56,18 +56,3 @@ def decode(body: bytes) -> SensorStatus:
         clock=_clock(body),
         body=bytes(body),
     )
-
-
-# --- Control (opt-in, untested) ---------------------------------------------------------------
-# From the app's type 0x51 decoder: body id 0x00 sets the device clock (minute, hour, day, month,
-# year little-endian, rest 0xFF); body id 0x01 with 17 zero bytes is the "photo" command.
-
-
-def set_clock(when: dt.datetime) -> Command:
-    b = bytearray([0xFF] * 12)
-    b[0:7] = bytes([0x00, when.minute, when.hour, when.day, when.month]) + when.year.to_bytes(2, "little")
-    return Command(0x51, bytes(b), f"set clock {when:%Y-%m-%d %H:%M}")
-
-
-def take_photo() -> Command:
-    return Command(0x51, bytes([0x01]) + bytes(17), "take photo")

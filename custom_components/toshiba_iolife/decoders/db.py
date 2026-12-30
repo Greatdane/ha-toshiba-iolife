@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .common import Command, bit, hour_minute, placeholder
+from .common import hour_minute, placeholder
 
 MODE = {0: "none", 1: "wash_dry", 2: "wash", 3: "dry", 4: "clean_care", 5: "care"}
 PROGRAM = {0: "none", 1: "standard", 2: "tub_clean", 3: "fast", 4: "careful", 5: "sixty_wash",
@@ -256,109 +256,3 @@ def decode(body: bytes) -> WasherStatus:
         reservation_latest_min_code=b[46] & 0x07,
         body=bytes(body),
     )
-
-
-# --- Control (opt-in, untested) ---------------------------------------------------------------
-# Built from the app's washer decoders (newest 0xDB and 0xDA tables): the app merges the current
-# status with the requested change into a 47-byte body: byte 0 = 0x00, byte 1 = command, bytes
-# 2-17 = settings, bytes 38-43 = auto-dosing settings, everything else 0xFF.
-
-CONTROL_LEN = 47
-COMMAND_CODES = {name: code for code, name in COMMAND.items()}
-MODE_CODES = {name: code for code, name in MODE.items() if code}
-# The only mode known not to heat. Starting a cycle in any other mode is a heating command: wash
-# and dry and dry do dry, and the care modes can run courses that dry (tub clean with drying).
-WASH_ONLY_MODE = MODE_CODES["wash"]
-# Commands that start a cycle now, schedule it or confirm a scheduled one.
-START_COMMANDS = (COMMAND_CODES["reservation_fix"], COMMAND_CODES["reservation_start"],
-                  COMMAND_CODES["reservation_set"])
-
-# Setting flags the app writes back: name -> (byte, mask).
-SETTING_FLAGS: dict[str, tuple[int, int]] = {
-    "ufb": (13, 0x80), "child_lock": (15, 0x01), "tub_auto_clean": (15, 0x02), "buzzer": (15, 0x04),
-    "rinse_mode": (15, 0x08), "low_noise": (15, 0x10), "energy_saving": (15, 0x20),
-    "hot_water_fifteen": (15, 0x40), "fungus_protect": (16, 0x20), "drain_bubble_protect": (16, 0x40),
-    "detergent_auto": (38, 0x80), "softener_auto": (39, 0x80),
-}
-DB_SETTING_FLAGS = {**SETTING_FLAGS, "moisturized_fine_finish": (17, 0x40)}
-DA_SETTING_FLAGS = {**SETTING_FLAGS, "rinse_once": (15, 0x80)}
-# Changing auto dosing uses its own command code; every other setting goes with "none".
-_DISPENSER = ("detergent_auto", "softener_auto")
-DEFAULT_DRY_CODES = {name: code for code, name in DEFAULT_DRY.items()}
-
-
-def _control_base(status: WasherStatus, top_load: bool) -> bytearray:
-    s = status.body
-    b = bytearray([0xFF] * CONTROL_LEN)
-    b[0], b[1] = 0x00, 0x00
-    b[2:15] = s[2:15]
-    # The app rebuilds bytes 15-17 from the setting bits only (0xDA also has the single-rinse bit
-    # in byte 15; 0xDB has the moisturised-finish bit in byte 17).
-    b[15] = s[15] & (0xFF if top_load else 0x7F)
-    b[16] = s[16] & 0x7F
-    b[17] = s[17] & (0x03 if top_load else 0x43)
-    b[38] = s[38] & 0xF0
-    b[39] = s[39] & 0xF0
-    b[40:44] = s[40:44]
-    return b
-
-
-def _cmd(device_type: int, body: bytearray, description: str) -> Command:
-    may_dry = body[1] in START_COMMANDS and body[2] != WASH_ONLY_MODE
-    return Command(device_type, bytes(body), description, heating=may_dry)
-
-
-def command(status: WasherStatus, name: str, device_type: int = 0xDB) -> Command:
-    """A cycle command (temporary_stop, reservation_start, reservation_cancel, finish, ...)."""
-    b = _control_base(status, device_type == 0xDA)
-    b[1] = COMMAND_CODES[name]
-    return _cmd(device_type, b, f"command {name}")
-
-
-def set_timer(status: WasherStatus, hour: int, minute: int, device_type: int = 0xDB) -> Command:
-    """Set the end time of a timed (reserved) cycle: command reservation_set, bytes 4-5."""
-    if not (0 <= hour <= 23 and 0 <= minute <= 59):
-        raise ValueError("invalid time")
-    b = _control_base(status, device_type == 0xDA)
-    b[1], b[4], b[5] = COMMAND_CODES["reservation_set"], minute, hour
-    return _cmd(device_type, b, f"set timer end {hour:02d}:{minute:02d}")
-
-
-def set_flag(status: WasherStatus, name: str, on: bool, device_type: int = 0xDB) -> Command:
-    flags = DA_SETTING_FLAGS if device_type == 0xDA else DB_SETTING_FLAGS
-    i, mask = flags[name]
-    b = _control_base(status, device_type == 0xDA)
-    b[i] = bit(b[i], mask, on)
-    if name in _DISPENSER:
-        b[1] = COMMAND_CODES["auto_dispenser_setting_change"]
-    return _cmd(device_type, b, f"set {name} {'on' if on else 'off'}")
-
-
-def set_mode(status: WasherStatus, mode: str, device_type: int = 0xDB) -> Command:
-    b = _control_base(status, device_type == 0xDA)
-    b[2] = MODE_CODES[mode]
-    return _cmd(device_type, b, f"set mode {mode}")
-
-
-def set_course(status: WasherStatus, course: str, device_type: int = 0xDB) -> Command:
-    table = DA_PROGRAM if device_type == 0xDA else PROGRAM
-    code = next(c for c, n in table.items() if n == course and c)
-    b = _control_base(status, device_type == 0xDA)
-    b[3] = code
-    return _cmd(device_type, b, f"set course {course}")
-
-
-def set_default_dry(status: WasherStatus, value: str, device_type: int = 0xDB) -> Command:
-    b = _control_base(status, device_type == 0xDA)
-    b[17] = (b[17] & ~0x03 & 0xFF) | DEFAULT_DRY_CODES[value]
-    return _cmd(device_type, b, f"set default drying {value}")
-
-
-def set_adjust(status: WasherStatus, name: str, value: int, device_type: int = 0xDB) -> Command:
-    """dry_finish_adjust (byte 16 bits 0-2, 0-7) or spin_rotate_adjust (bits 3-4, 0-3)."""
-    shift, mask = {"dry_finish_adjust": (0, 0x07), "spin_rotate_adjust": (3, 0x03)}[name]
-    if not 0 <= value <= mask:
-        raise ValueError("out of range")
-    b = _control_base(status, device_type == 0xDA)
-    b[16] = (b[16] & ~(mask << shift) & 0xFF) | (value << shift)
-    return _cmd(device_type, b, f"set {name} {value}")

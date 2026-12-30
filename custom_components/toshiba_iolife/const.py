@@ -26,8 +26,8 @@ SESSION_BACKOFF = (timedelta(minutes=5), timedelta(minutes=15), timedelta(minute
 CONF_CAPTURE = "capture"
 
 # Control (opt-in). A missing option means read-only, so existing installs stay read-only.
+# Entries saved by 0.4.x may also hold an "allow_heating" option; it is ignored.
 CONF_CONTROL_MODE = "control_mode"
-CONF_ALLOW_HEATING = "allow_heating"
 MODE_READ_ONLY = "read_only"
 MODE_ALLOW_CONTROL = "allow_control"
 CONTROL_MODES = [MODE_READ_ONLY, MODE_ALLOW_CONTROL]
@@ -35,7 +35,3 @@ CONTROL_MODES = [MODE_READ_ONLY, MODE_ALLOW_CONTROL]
 
 def control_allowed(options) -> bool:
     return options.get(CONF_CONTROL_MODE, MODE_READ_ONLY) == MODE_ALLOW_CONTROL
-
-
-def heating_allowed(options) -> bool:
-    return control_allowed(options) and options.get(CONF_ALLOW_HEATING, False) is True

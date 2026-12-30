@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .common import Command, bit, byte, placeholder, u16le
+from .common import byte, placeholder, u16le
 
 COOLING = {0: "normal", 1: "quick_freezing", 2: "vegetables", 3: "vegetables_drying", 4: "chilled",
            5: "thawing", 6: "rough_heat_removal", 7: "cool_cooking", 8: "timer", 9: "frozen_rice"}
@@ -100,42 +100,3 @@ def decode(body: bytes) -> FridgeStatus:
         timer_raw=byte(body[17]) if len(body) > 17 else None,
         body=bytes(body),
     )
-
-
-# --- Control (opt-in, untested) ---------------------------------------------------------------
-# From the app's newest fridge decoder: a 13-byte base body (byte 0 = 0x00), 0xFF = "no change"
-# for each byte. When one setting bit of byte 1 or 6 is sent, the app writes 0 for every other
-# bit of that byte, so I fill them from the current status instead (apart from the
-# settings-reset bit, which is never echoed).
-
-CONTROL_LEN = 13
-COOLING_CODES = {name: code for code, name in COOLING.items()}
-ICE_MODE_CODES = {name: code for code, name in ICE_MODE.items()}
-# Settings the app writes: name -> (byte, mask). All of byte 1 is settings.
-SETTINGS: dict[str, tuple[int, int]] = {**{k: v for k, v in FLAGS.items() if v[0] in (1, 6)}, "eco": (6, 0x02)}
-_ECHO_MASK = {1: 0xFF, 6: 0x3F}
-
-
-def _base() -> bytearray:
-    b = bytearray([0xFF] * CONTROL_LEN)
-    b[0] = 0x00
-    return b
-
-
-def set_setting(status: FridgeStatus, name: str, on: bool) -> Command:
-    i, mask = SETTINGS[name]
-    b = _base()
-    b[i] = bit(status.body[i] & _ECHO_MASK[i], mask, on)
-    return Command(0xCA, bytes(b), f"set {name} {'on' if on else 'off'}")
-
-
-def set_cooling(cooling: str) -> Command:
-    b = _base()
-    b[2] = COOLING_CODES[cooling]
-    return Command(0xCA, bytes(b), f"set cooling mode {cooling}")
-
-
-def set_ice_mode(mode: str) -> Command:
-    b = _base()
-    b[5] = ICE_MODE_CODES[mode]
-    return Command(0xCA, bytes(b), f"set ice making {mode}")

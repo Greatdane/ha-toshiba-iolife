@@ -169,36 +169,24 @@ def decode(body: bytes) -> AcStatus:
 
 
 # --- Control (opt-in) -------------------------------------------------------------------------
+# Only the writes that meitetu/Custom_Iolife_controller verified on a RAS-G221E8P: power, mode,
+# target temperature, fan, swing, eco and purifier. Nothing else can be built here.
 # Property frame "B0": B0, count, then per property id (2 bytes, little-endian), size, value
-# bytes; then a random byte and CRC-8. This is the frame format meitetu/Custom_Iolife_controller
-# tested on a RAS-G221E8P (power, mode, target, fan, swing, eco, purifier); the app's newest AC
-# decoder builds the same layout. Every other property below is from the app only.
+# bytes; then a random byte and CRC-8 (the format meitetu tested).
 
 PROP_POWER, PROP_MODE, PROP_TARGET, PROP_FAN = 0x01, 0x02, 0x03, 0x06
 PROP_SWING_UD, PROP_SWING_LR = 0x08, 0x09
-PROP_TARGET_HUMIDITY, PROP_FILTER_RESET = 0x14, 0x3D
 MODE_CODES = {name: code for code, name in MODE.items()}
 # meitetu's unit accepts and reports 0x66 for auto; the app's table says 0x00. I use 0x66.
 FAN_CODES = {"auto": 0x66, "high": 0x50, "mid": 0x3C, "low": 0x14, "mute": 0x01}
 TARGET_MIN, TARGET_MAX = 16.0, 30.0  # tested range on meitetu's unit; outside is ignored
-# meitetu: these respond on the tested unit.
-TESTED_PROPERTIES = {0x01, 0x02, 0x03, 0x06, 0x08, 0x09, 0x0D, 0x0E}
 
-# On/off properties (one byte, 1 = on): switch name -> (property id, flag read back from 0xC0).
-SWITCHES: dict[str, tuple[int, str]] = {
-    "eco": (0x0D, "eco"), "purifier": (0x0E, "purifier"), "dry_clean": (0x10, "dry_clean"),
-    "ai_study": (0x22, "ai_study"), "energy_save": (0x50, "energy_save"),
-    "comfort_airflow": (0x55, "comfort_airflow"), "way_out": (0x73, "way_out"),
-    "quick_mode": (0x74, "quick_mode"), "circle_fan": (0x79, "circle_fan"),
-    "eco_power_saving": (0x7A, "eco_power_saving"), "weak_cool": (0x7B, "weak_cool"),
-    "high_temperature_wind": (0x7C, "high_temperature_wind"), "manual_defrost": (0x7D, "manual_defrost"),
-    "ai_eco": (0x89, "ai_eco"),
-}
+# On/off properties (one byte, 1 = on): switch name -> property id. The state is read back from
+# the 0xC0 status attribute of the same name.
+SWITCHES: dict[str, int] = {"eco": 0x0D, "purifier": 0x0E}
 
 
-def property_body(props: list[tuple[int, bytes]]) -> bytes:
-    if not props:
-        raise ValueError("no properties")
+def _property_body(props: list[tuple[int, bytes]]) -> bytes:
     body = bytearray([0xB0, len(props)])
     for prop, value in props:
         body += bytes([prop & 0xFF, (prop >> 8) & 0xFF, len(value)]) + value
@@ -206,41 +194,31 @@ def property_body(props: list[tuple[int, bytes]]) -> bytes:
     return bytes(body) + bytes([crc8_854(bytes(body))])
 
 
-def set_properties(props: list[tuple[int, bytes]], description: str) -> Command:
-    return Command(0xAC, property_body(props), description)
+def _command(props: list[tuple[int, bytes]], description: str) -> Command:
+    return Command(0xAC, _property_body(props), description)
 
 
 def power(on: bool, mode: str | None = None) -> Command:
     props = [(PROP_POWER, bytes([1 if on else 0]))]
     if on and mode is not None:
         props.append((PROP_MODE, bytes([MODE_CODES[mode]])))
-    return set_properties(props, f"power {'on' if on else 'off'}" + (f", mode {mode}" if mode else ""))
+    return _command(props, f"power {'on' if on else 'off'}" + (f", mode {mode}" if mode else ""))
 
 
 def target_temperature(value: float) -> Command:
     if not TARGET_MIN <= value <= TARGET_MAX:
         raise ValueError("target temperature out of range")
-    return set_properties([(PROP_TARGET, bytes([round(value * 2)]))], f"target temperature {value:.1f}")
+    return _command([(PROP_TARGET, bytes([round(value * 2)]))], f"target temperature {value:.1f}")
 
 
 def fan(name: str) -> Command:
-    return set_properties([(PROP_FAN, bytes([FAN_CODES[name]]))], f"fan {name}")
+    return _command([(PROP_FAN, bytes([FAN_CODES[name]]))], f"fan {name}")
 
 
 def swing(vertical: bool, horizontal: bool) -> Command:
-    return set_properties([(PROP_SWING_UD, bytes([int(vertical)])), (PROP_SWING_LR, bytes([int(horizontal)]))],
-                          f"swing vertical {'on' if vertical else 'off'}, horizontal {'on' if horizontal else 'off'}")
+    return _command([(PROP_SWING_UD, bytes([int(vertical)])), (PROP_SWING_LR, bytes([int(horizontal)]))],
+                    f"swing vertical {'on' if vertical else 'off'}, horizontal {'on' if horizontal else 'off'}")
 
 
 def switch(name: str, on: bool) -> Command:
-    return set_properties([(SWITCHES[name][0], bytes([1 if on else 0]))], f"{name} {'on' if on else 'off'}")
-
-
-def target_humidity(value: int) -> Command:
-    if not 0 <= value <= 100:
-        raise ValueError("out of range")
-    return set_properties([(PROP_TARGET_HUMIDITY, bytes([value]))], f"target humidity {value}")
-
-
-def filter_reset() -> Command:
-    return set_properties([(PROP_FILTER_RESET, bytes(5))], "filter reset")
+    return _command([(SWITCHES[name], bytes([1 if on else 0]))], f"{name} {'on' if on else 'off'}")

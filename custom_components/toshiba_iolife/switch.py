@@ -1,4 +1,8 @@
-"""Switches for Toshiba IoLIFE appliances (opt-in control mode only; untested)."""
+"""Air conditioner eco and purifier switches (opt-in control mode only).
+
+The frames match what meitetu/Custom_Iolife_controller tested on a RAS-G221E8P. I have not
+tested them myself.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +26,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IoLifeConfigEntry,
     if not c.control_enabled:
         return
     async_add_entities(IoLifeSwitch(c, aid, d) for aid, kind in c.types.items()
-                       for d in descriptions(kind.key, Platform.SWITCH, c.heating_enabled))
+                       for d in descriptions(kind.key, Platform.SWITCH))
 
 
 class IoLifeSwitch(IoLifeControlEntity, SwitchEntity):

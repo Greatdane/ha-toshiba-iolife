@@ -45,7 +45,7 @@ class IoLifeEntity(CoordinatorEntity[IoLifeCoordinator]):
 
 
 class IoLifeControlEntity(IoLifeEntity):
-    """Base of every control entity (opt-in control mode only). None of them is tested by me."""
+    """Base of every control entity (opt-in control mode only, air conditioner only). Not tested by me."""
 
     _unrecorded_attributes = frozenset({"untested_control"})
 
