@@ -30,14 +30,18 @@ version keeps the integration read-only.
 ## Tested vs experimental
 
 **Only the 0xDB drum washer-dryer (TW-127XP4L) has been tested, because it is the only
-appliance I have.** Tested here means reading its status; no control command has been tested.
+appliance I have.** Tested here means reading its status. I have not tested any control
+command; the air conditioner controls in this release were verified by another project (see
+[Control](#control-opt-in-use-with-caution)).
 Every other type below is **experimental and untested**: its decoder is
 written from the field tables in the IoLIFE app's decoders, not from a real appliance, so values
 may be wrong or missing. Experimental appliances log a warning once at startup, and their main
 entity has an `experimental: true` attribute and the raw status bytes (`raw`).
 
-If you own one of them, please open an issue saying what looks right or wrong, and attach the
-capture file (see below). That is how these decoders become tested.
+If you own one of them, please share what looks right or wrong, with the capture file (see
+[Capture file](#capture-file)), through the
+[share appliance data](https://github.com/Greatdane/toshiba-iolife-protocol/issues/new?template=appliance-data.yml)
+form. That is how these decoders become tested.
 
 | type | appliance | status |
 |---|---|---|
@@ -174,7 +178,15 @@ Control is limited to the **air conditioner (0xAC)** and to the writes that
 on one RAS-G221E8P: power, HVAC mode, target temperature, fan, swing, eco and purifier. This
 integration sends the same frames. **I have not tested them myself**, and they are untested on
 other models: on yours a command may do nothing, do something unexpected, or be refused. No
-other appliance type can be controlled: the integration cannot build a control frame for one.
+other appliance type can be controlled in this release: the integration cannot build a control
+frame for one.
+
+Untested commands for the other appliances (and the other air conditioner settings) are on the
+[`experimental-control`](https://github.com/Greatdane/ha-toshiba-iolife/tree/experimental-control)
+branch, for owners who want to help test them. A command moves to this release once someone
+reports a working test with the
+[control test result](https://github.com/Greatdane/ha-toshiba-iolife/issues/new?template=control-test.yml)
+form, with the model, firmware and what happened.
 
 ### How to turn it on
 
@@ -197,14 +209,17 @@ answer the last status query. Control entities have an `untested_control: true` 
 Upgrading from 0.4.x removes the control entities that no longer exist (washer, refrigerator,
 oven, rice cooker and type 0x51 controls, and the other air conditioner switches, target
 humidity and filter reset); the air conditioner climate entity and the Eco and Purifier
-switches keep their entity IDs. The air conditioner beeps on every command (also seen by
+switches keep their entity IDs. The separate heating option from 0.4.x is gone, since no
+heating command remains. The air conditioner beeps on every command (also seen by
 meitetu).
 
 ## Install
 
 **With HACS (recommended):**
 
-1. In HACS, open the ⋮ menu → **Custom repositories**, add
+1. Until the integration is listed in the HACS default store
+   ([pending review](https://github.com/hacs/default/pull/17505)), add it as a custom
+   repository first: in HACS, open the ⋮ menu → **Custom repositories**, add
    `https://github.com/Greatdane/ha-toshiba-iolife` with type **Integration**.
 2. Search HACS for **Toshiba IoLIFE**, download it, and restart Home Assistant.
 
@@ -213,6 +228,10 @@ meitetu).
 Assistant `config/custom_components/`, then restart Home Assistant.
 
 Home Assistant 2025.6 or later is needed (2026.3 or later to show the integration's icon).
+
+**To help test control for other appliances**, install the
+[`experimental-control`](https://github.com/Greatdane/ha-toshiba-iolife/tree/experimental-control)
+branch instead; its README explains how, and how to go back to the release.
 
 ## Setup
 
@@ -237,8 +256,10 @@ type and model. It contains only status bytes and times, no account details, and
 states that have not been observed yet. Please share it if a state looks wrong, and especially
 if you own one of the experimental types, with the
 [share appliance data](https://github.com/Greatdane/toshiba-iolife-protocol/issues/new?template=appliance-data.yml)
-form. A whole cycle, with what the app showed at the time, helps most. It is included in Home Assistant backups; turn it off
-under **Settings → Devices & services → Toshiba IoLIFE → Configure**.
+form. A whole cycle, with what the app showed at the time, helps most.
+
+The file is included in Home Assistant backups. Turn it off under **Settings → Devices &
+services → Toshiba IoLIFE → Configure**.
 
 ## Development
 
