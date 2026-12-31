@@ -215,13 +215,8 @@ meitetu).
 
 ## Install
 
-**With HACS (recommended):**
-
-1. Until the integration is listed in the HACS default store
-   ([pending review](https://github.com/hacs/default/pull/17505)), add it as a custom
-   repository first: in HACS, open the ⋮ menu → **Custom repositories**, add
-   `https://github.com/Greatdane/ha-toshiba-iolife` with type **Integration**.
-2. Search HACS for **Toshiba IoLIFE**, download it, and restart Home Assistant.
+**From the Marketplace (recommended):** search for **Toshiba IoLIFE** in the Home Assistant
+Marketplace (HACS), download it, and restart Home Assistant.
 
 **Manually:** copy `custom_components/toshiba_iolife` from the
 [latest release](https://github.com/Greatdane/ha-toshiba-iolife/releases/latest) into your Home
