@@ -64,7 +64,10 @@ ACTIVE_STATES = {"washing", "rinsing", "spinning", "drying", "mould_protect", "t
 
 STATE_OPTIONS = ["off", *dict.fromkeys(STATE.values()), "other"]
 MODE_OPTIONS = list(MODE.values())
-PROGRAM_OPTIONS = [*PROGRAM.values(), "other"]
+# Drum washer course table: the tested list plus the shared courses. Course 19 (auto twice wash)
+# was seen on a TW-127XP2R(W) drum washer, so drum washers use the shared table too.
+DB_PROGRAM = {**PROGRAM, **_COMMON_COURSES}
+PROGRAM_OPTIONS = [*dict.fromkeys(DB_PROGRAM.values()), "other"]
 
 
 def wash_minutes(code: int) -> int | None:
@@ -188,7 +191,7 @@ def decode(body: bytes) -> WasherStatus:
         stage=pending[0] if pending and state in ACTIVE_STATES | {"soft_keep"} else None,
         stages_pending=pending,
         mode=MODE.get(b[2], "none"),
-        program=PROGRAM.get(b[3], "other"),
+        program=DB_PROGRAM.get(b[3], "other"),
         remaining_s=_remaining(b[23:27]),
         finish_hour=finish_hour,
         finish_minute=finish_minute,

@@ -246,3 +246,11 @@ def test_remaining_time_placeholder_is_unknown() -> None:
     d = decode(body)
     assert (d.state, d.remaining_s, d.program) == ("washing", None, "standard")
     assert decode(bytes.fromhex(DRYING)).remaining_s == 797
+
+
+def test_drum_washer_uses_shared_course_table() -> None:
+    """TW-127XP2R(W), "double wash & dry" (course 19), shared by its owner."""
+    body = bytes.fromhex("00ff0113060d002b09a103f10400002000013e02000002eeeeeeee0000000e03030e03000101333300000a0a3e8b4c")
+    d = decode(body)
+    assert (d.program, d.mode, d.remaining_s) == ("auto_twice_wash", "wash_dry", None)
+    assert decode(bytes.fromhex(DRYING)).program == "standard"

@@ -29,10 +29,11 @@ version keeps the integration read-only.
 
 ## Tested vs experimental
 
-**Only the 0xDB drum washer-dryer (TW-127XP4L) has been tested, because it is the only
-appliance I have.** Tested here means reading its status. I have not tested any control
-command; the air conditioner controls in this release were verified by another project (see
-[Control](#control-opt-in-use-with-caution)).
+**Only the 0xDB drum washer-dryer has been tested: my TW-127XP4L, the only appliance I have,
+and a TW-127XP2R whose owner shared a capture (thanks,
+[@DibbleJP](https://github.com/DibbleJP)).** Tested here means reading status. I have not
+tested any control command; the air conditioner controls in this release were verified by
+another project (see [Control](#control-opt-in-use-with-caution)).
 Every other type below is **experimental and untested**: its decoder is
 written from the field tables in the IoLIFE app's decoders, not from a real appliance, so values
 may be wrong or missing. Experimental appliances log a warning once at startup, and their main
@@ -45,7 +46,7 @@ form. That is how these decoders become tested.
 
 | type | appliance | status |
 |---|---|---|
-| 0xDB | drum washer-dryer | tested (one machine) |
+| 0xDB | drum washer-dryer | tested (TW-127XP4L, TW-127XP2R) |
 | 0xDA | top-load washer | experimental |
 | 0xAC | air conditioner | experimental (base layout matches another project's hardware-tested table) |
 | 0xCA | refrigerator | experimental |
@@ -87,9 +88,8 @@ in the *Diagnostic* section of the device page.
 | Moisturised finish (0xDB only); Single rinse and Sub-model (raw) (0xDA only) | | off |
 
 When the washer switches itself off, Status shows **off** and the other entities become
-unavailable. The top-load washer uses the same layout with its own, longer course list. On the
-drum washer, Course keeps the course list I have tested; *Course code* has the number for any
-course shown as *other*.
+unavailable. Both washers use the app's wider course list (the top-load washer with a few extra
+courses of its own); *Course code* has the number for any course shown as *other*.
 
 ### Air conditioner (0xAC, experimental)
 
